@@ -12,6 +12,7 @@ from app.ai.interfaces.llm_provider import (
     RetrievedContextChunk,
     TutorGenerationResult,
     TutorPromptRequest,
+    WorkCheckResult,
 )
 from app.core.config import Settings
 from app.domain.students.context import StudentLearningContext
@@ -88,5 +89,26 @@ class TutorOrchestrator:
             image_bytes=image_bytes,
             mime_type=mime_type,
             user_note=user_note,
+            student_context=student_context,
+        )
+
+    async def grade_handwritten_work(
+        self,
+        *,
+        image_bytes: bytes,
+        mime_type: str,
+        user_note: str | None,
+        mode: str,
+        language: str,
+        max_marks: float,
+        student_context: StudentLearningContext,
+    ) -> WorkCheckResult:
+        return await self.provider.grade_handwritten_work(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            user_note=user_note,
+            mode=mode,
+            language=language,
+            max_marks=max_marks,
             student_context=student_context,
         )

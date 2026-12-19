@@ -6,6 +6,7 @@ import {
   type FontStylePreset,
   type ThemeMode,
 } from "../context/AppearanceContext";
+import { DayNightToggle } from "./GyaanaIcons";
 
 const SIZE_OPTIONS: Array<{ value: FontSizeScale; label: string }> = [
   { value: "sm", label: "S" },
@@ -86,21 +87,9 @@ export function AppearanceMenu() {
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative flex items-center gap-1 print:hidden">
-      {/* Quick 1-click Dark/Light toggle */}
-      <button
-        type="button"
-        onClick={toggleDarkMode}
-        className="p-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
-        title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      >
-        {resolvedTheme === "dark" ? (
-          <Sun className="w-4 h-4 text-warning" />
-        ) : (
-          <Moon className="w-4 h-4" />
-        )}
-      </button>
+    <div ref={containerRef} className="relative flex items-center gap-1.5 print:hidden">
+      {/* Tactile DAY / NIGHT pill toggle */}
+      <DayNightToggle dark={resolvedTheme === "dark"} onToggle={toggleDarkMode} />
 
       {/* Typography & Theme popover toggle */}
       <button

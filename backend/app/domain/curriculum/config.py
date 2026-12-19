@@ -44,6 +44,20 @@ class QuestionType(StrEnum):
     EXAM_ORIENTED = "exam_oriented"
 
 
+class ExamMode(StrEnum):
+    PRACTICE = "practice"
+    OLD_IS_GOLD_SPRINT = "old_is_gold_sprint"
+    NEB_MINI_BOARD = "neb_mini_board"
+    SEE_MODEL_SET = "see_model_set"
+
+
+class PyqPatternFocus(StrEnum):
+    MIXED = "mixed"
+    DERIVATIONS_AND_LAWS = "derivations_and_laws"
+    NUMERICAL_HEAVY = "numerical_heavy"
+    CONCEPTUAL_TRAPS = "conceptual_traps"
+
+
 class MasteryStatus(StrEnum):
     INSUFFICIENT_DATA = "insufficient_data"
     WEAK = "weak"

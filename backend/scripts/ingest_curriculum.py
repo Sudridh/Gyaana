@@ -67,6 +67,22 @@ async def ingest_demo_dataset() -> None:
             "stream": "science",
             "language": "en",
         },
+        {
+            "path": BACKEND_ROOT / "data" / "curriculum" / "grade11_chemistry_foundations.md",
+            "title": "Grade 11 Chemistry — Foundations Open Study Notes (Demo)",
+            "grade_number": 11,
+            "subject_code": "CHE-11",
+            "stream": "science",
+            "language": "en",
+        },
+        {
+            "path": BACKEND_ROOT / "data" / "curriculum" / "grade10_see_science_core.md",
+            "title": "Grade 10 (SEE) Science — Core Open Study Notes (Demo)",
+            "grade_number": 10,
+            "subject_code": "SCI-10",
+            "stream": "general",
+            "language": "en",
+        },
     ]
 
     try:

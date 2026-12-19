@@ -281,6 +281,133 @@ CHAPTERS_DATA = [
             ),
         ],
     ),
+    (
+        11,
+        "CHE-11",
+        1,
+        "Foundations of Chemistry",
+        "Stoichiometry, mole concept, atomic structure, chemical bonding, and equilibrium basics.",
+        [
+            (
+                "stoichiometry-mole-concept",
+                "Stoichiometry and Mole Concept",
+                "Molar mass, Avogadro's number, limiting reagents, percentage composition, and empirical formulas.",
+                [],
+                [
+                    (
+                        "CHE11-STO-1",
+                        "Convert between mass, moles, particles, and STP gas volumes using SI units.",
+                        "apply",
+                    ),
+                    (
+                        "CHE11-STO-2",
+                        "Identify limiting reagents and compute theoretical yield in balanced reactions.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "atomic-structure",
+                "Atomic Structure and Quantum Numbers",
+                "Bohr model limits, Heisenberg uncertainty principle, orbitals, and the four quantum numbers.",
+                ["stoichiometry-mole-concept"],
+                [
+                    (
+                        "CHE11-ATM-1",
+                        "Assign valid quantum numbers and write electronic configurations using Aufbau and Hund's rules.",
+                        "understand",
+                    ),
+                ],
+            ),
+            (
+                "chemical-bonding",
+                "Chemical Bonding and Molecular Geometry",
+                "Ionic, covalent, and coordinate bonds, VSEPR theory, hybridization, and hydrogen bonding.",
+                ["atomic-structure"],
+                [
+                    (
+                        "CHE11-BND-1",
+                        "Predict molecular shapes and bond angles using VSEPR theory and hybridization.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "chemical-equilibrium",
+                "States of Matter and Chemical Equilibrium",
+                "Ideal gas law, Dalton's partial pressure law, Kp/Kc relations, and Le Chatelier's principle.",
+                ["stoichiometry-mole-concept", "chemical-bonding"],
+                [
+                    (
+                        "CHE11-EQM-1",
+                        "Apply ideal gas calculations and Le Chatelier's principle to predict equilibrium shifts.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        10,
+        "SCI-10",
+        1,
+        "Force, Pressure, and Energy",
+        "Core SEE Science concepts covering gravitation, fluid pressure, electricity, and acid-base chemistry.",
+        [
+            (
+                "see-force-gravitation",
+                "Force and Gravitation",
+                "Universal law of gravitation, free fall, weightlessness, and mass vs weight.",
+                [],
+                [
+                    (
+                        "SCI10-FOR-1",
+                        "Apply Newton's universal law of gravitation and distinguish mass from weight.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "see-pressure-archimedes",
+                "Pressure and Archimedes' Principle",
+                "Liquid pressure, Pascal's law, hydraulic press, upthrust, and law of floatation.",
+                ["see-force-gravitation"],
+                [
+                    (
+                        "SCI10-PRS-1",
+                        "Solve numerical problems using Pascal's law and Archimedes' principle.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "see-electricity-magnetism",
+                "Electricity and Magnetism",
+                "Ohm's law, series and parallel circuits, electrical power, kilowatt-hour billing, and transformers.",
+                [],
+                [
+                    (
+                        "SCI10-ELM-1",
+                        "Calculate electrical power, household energy consumption in units, and transformer ratios.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "see-acids-bases-salts",
+                "Acids, Bases, and Salts",
+                "pH scale, indicators, neutralization reactions, and everyday chemical salts.",
+                [],
+                [
+                    (
+                        "SCI10-ABS-1",
+                        "Classify substances using the pH scale and write balanced neutralization reactions.",
+                        "understand",
+                    ),
+                ],
+            ),
+        ],
+    ),
 ]
 
 

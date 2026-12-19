@@ -83,3 +83,19 @@ class DocumentUploadResponse(BaseModel):
     skipped_duplicate: bool
     embedding_model: str
     provider_mode: str
+
+
+class KnowledgeChunkPreviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    chunk_index: int
+    section_title: str | None = None
+    page_number: int | None = None
+    content: str
+    token_count: int
+
+
+class DocumentChunksResponse(BaseModel):
+    document: CurriculumDocumentResponse
+    chunks: list[KnowledgeChunkPreviewResponse]

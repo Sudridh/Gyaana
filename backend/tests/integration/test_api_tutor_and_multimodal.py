@@ -106,3 +106,69 @@ async def test_multimodal_image_readable_and_unreadable(
         files={"image": ("notes.txt", b"not an image", "text/plain")},
     )
     assert bad.status_code == 400
+
+
+async def test_multimodal_check_my_work_neb_step_marking(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    headers, _ = await register_and_create_student(client, curriculum_refs)
+    phy_id = str(curriculum_refs["physics"].id)
+
+    resp = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("rough_work.png", _make_readable_image(), "image/png")},
+        data={
+            "mode": "learn",
+            "language": "en",
+            "subject_id": phy_id,
+            "task_type": "check_work",
+            "max_marks": "4",
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["image_readable"] is True
+    assert data["task_type"] == "check_work"
+    assert data["conversation_id"] is not None
+
+    wc = data["work_check"]
+    assert wc is not None
+    assert wc["max_marks"] == 4.0
+    assert 0.0 <= wc["score_awarded"] <= 4.0
+    assert wc["first_error_line"]
+    assert len(wc["step_marks"]) >= 3
+    assert round(sum(s["awarded"] for s in wc["step_marks"]), 2) == wc["score_awarded"]
+    assert round(sum(s["max_marks"] for s in wc["step_marks"]), 2) == wc["max_marks"]
+
+    # Saved conversation persists the NEB step-marking card inside assistant image_metadata.
+    conv_resp = await client.get(
+        f"/api/v1/tutor/conversations/{data['conversation_id']}",
+        headers=headers,
+    )
+    assert conv_resp.status_code == 200
+    assistant_msgs = [m for m in conv_resp.json()["messages"] if m["role"] == "assistant"]
+    assert assistant_msgs
+    meta = assistant_msgs[-1]["image_metadata"]
+    assert meta["task_type"] == "check_work"
+    assert meta["work_check"]["score_awarded"] == wc["score_awarded"]
+
+    # Blank image in check_work mode returns unreadable without awarding marks.
+    blank = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("blank_work.png", _make_blank_image(), "image/png")},
+        data={"task_type": "check_work", "max_marks": "4"},
+    )
+    assert blank.status_code == 200
+    assert blank.json()["image_readable"] is False
+    assert blank.json()["work_check"] is None
+
+    # Invalid task_type returns 400.
+    invalid = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("work.png", _make_readable_image(), "image/png")},
+        data={"task_type": "magic_grade"},
+    )
+    assert invalid.status_code == 400

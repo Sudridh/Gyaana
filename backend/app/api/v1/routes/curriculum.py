@@ -4,7 +4,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.interfaces.llm_provider import LLMProvider
@@ -18,6 +18,7 @@ from app.repositories.curriculum_repository import CurriculumRepository
 from app.schemas.curriculum import (
     ChapterResponse,
     CurriculumDocumentResponse,
+    DocumentChunksResponse,
     DocumentUploadResponse,
     GradeResponse,
     SubjectResponse,
@@ -155,3 +156,31 @@ async def upload_document(
         embedding_model=provider.embedding_model_name,
         provider_mode=provider.provider_mode,
     )
+
+
+@router.get(
+    "/documents/{document_id}/chunks",
+    response_model=DocumentChunksResponse,
+    summary="Preview extracted text chunks for an indexed curriculum document",
+)
+async def get_document_chunks(
+    document_id: uuid.UUID,
+    limit: int = Query(default=30, ge=1, le=100),
+    session: AsyncSession = Depends(get_db_session),
+) -> DocumentChunksResponse:
+    return await CurriculumService(session).get_document_chunks(document_id, limit=limit)
+
+
+@router.delete(
+    "/documents/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Delete an uploaded study note and its indexed RAG chunks",
+)
+async def delete_document(
+    document_id: uuid.UUID,
+    _student: Student = Depends(get_current_student),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    await CurriculumService(session).delete_document(document_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

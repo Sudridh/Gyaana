@@ -140,21 +140,23 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
   };
 
   return (
-    <section className="rounded-md bg-surface border border-outline-variant p-6 space-y-5">
+    <section className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 sm:p-7 shadow-sm space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-primary" />
-            <h3 className="text-lg font-semibold text-on-surface">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-subtle text-primary border border-primary/15">
+              <GitBranch className="w-4 h-4" />
+            </span>
+            <h3 className="font-display text-xl font-extrabold tracking-tight text-on-surface">
               Prerequisite Mastery Map
             </h3>
           </div>
-          <p className="text-xs text-on-surface-variant mt-0.5">
+          <p className="text-xs text-on-surface-variant mt-1">
             Visual dependency graph showing how NEB foundation topics unlock harder concepts. Click any topic to inspect or study.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="inline-flex flex-wrap gap-1.5 rounded-full bg-surface-container-low p-1 border border-outline-variant/70 self-start sm:self-auto">
           {subjects.map((subj) => {
             const active = subj.id === selectedSubjectId;
             return (
@@ -162,10 +164,10 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                 key={subj.id}
                 type="button"
                 onClick={() => setSelectedSubjectId(subj.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   active
-                    ? "bg-primary text-on-primary border-primary"
-                    : "bg-surface text-on-surface-variant border-outline-variant hover:text-on-surface hover:bg-surface-container"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface"
                 }`}
               >
                 {subj.name}
@@ -176,7 +178,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-on-surface-variant">
+      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-on-surface-variant">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-success" /> Strong (≥90%)
         </span>
@@ -200,7 +202,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
           Loading topic graph...
         </div>
       ) : columns.length === 0 ? (
-        <div className="rounded-DEFAULT border border-dashed border-outline-variant bg-surface-container-low p-6 text-center text-sm text-on-surface-variant">
+        <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center text-sm text-on-surface-variant">
           No syllabus topic graph is seeded yet for {activeSubject?.name ?? "this subject"}.
         </div>
       ) : (
@@ -211,7 +213,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
               {columns.map(([depth, group], colIdx) => (
                 <div key={depth} className="flex items-center gap-3 flex-1 min-w-[190px]">
                   <div className="flex-1 flex flex-col gap-2.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant px-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant px-1">
                       Stage {depth + 1} · {LEVEL_LABELS[depth] ?? "Applied"}
                     </div>
                     {group.map((topic) => {
@@ -227,16 +229,16 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                           key={topic.id}
                           type="button"
                           onClick={() => setSelectedTopicId(topic.id)}
-                          className={`w-full text-left rounded-md border p-3.5 transition-all space-y-2 ${nodeCardStyle(
+                          className={`w-full text-left rounded-2xl border p-4 transition-all space-y-2 cursor-pointer ${nodeCardStyle(
                             topic,
                             isSelected,
                           )}`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <div className="text-xs font-semibold text-on-surface leading-snug">
+                            <div className="text-xs font-bold text-on-surface leading-snug">
                               {topic.title}
                             </div>
-                            <span className="shrink-0 text-xs font-bold tabular-nums text-on-surface">
+                            <span className="shrink-0 font-mono-math text-xs font-bold tabular-nums text-on-surface">
                               {prog ? `${prog.accuracy_percentage.toFixed(0)}%` : "—"}
                             </span>
                           </div>
@@ -245,12 +247,12 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                             {prog ? (
                               <MasteryBadge status={prog.mastery_status} />
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container text-on-surface-variant">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container text-on-surface-variant">
                                 Not assessed
                               </span>
                             )}
                             {prereqGap && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning-container text-on-warning-container">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-warning-container text-on-warning-container">
                                 <AlertTriangle className="w-2.5 h-2.5" />
                                 Check prereq
                               </span>
@@ -277,11 +279,11 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
 
           {/* Interactive Selected Node Detail Panel */}
           {activeTopic && (
-            <div className="rounded-DEFAULT border border-outline-variant bg-surface-container-low p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-outline-variant/80 bg-surface-container-low/85 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <Target className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-sm font-semibold text-on-surface">
+                  <span className="font-display text-sm font-bold text-on-surface">
                     {activeTopic.title}
                   </span>
                   {activeProg && <MasteryBadge status={activeProg.mastery_status} />}
@@ -292,7 +294,9 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                   )}
                 </div>
                 {activeTopic.description && (
-                  <p className="text-xs text-on-surface-variant">{activeTopic.description}</p>
+                  <p className="font-editorial text-xs sm:text-sm text-on-surface-variant">
+                    {activeTopic.description}
+                  </p>
                 )}
 
                 {activeTopic.prerequisite_topic_ids.length > 0 && (
@@ -312,7 +316,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                           key={pid}
                           type="button"
                           onClick={() => setSelectedTopicId(pid)}
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 border font-medium ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 border font-medium transition-colors cursor-pointer ${
                             ok
                               ? "border-success/40 bg-success-container/40 text-on-success-container"
                               : "border-warning/40 bg-warning-container/50 text-on-warning-container"
@@ -334,7 +338,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                   <ul className="list-disc pl-4 text-xs text-on-surface-variant space-y-0.5">
                     {activeTopic.learning_objectives.map((obj) => (
                       <li key={obj.id}>
-                        <span className="font-mono text-[10px] text-primary mr-1">
+                        <span className="font-mono-math text-[10px] text-primary mr-1">
                           {obj.code}
                         </span>
                         {obj.statement}
@@ -349,7 +353,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                   to={`/tutor?subjectId=${selectedSubjectId}&topicId=${activeTopic.id}&mode=learn&prompt=${encodeURIComponent(
                     `Help me understand ${activeTopic.title} step by step.`,
                   )}`}
-                  className="inline-flex items-center gap-1.5 rounded-DEFAULT border border-accent/40 bg-accent-subtle px-3.5 py-2 text-xs font-semibold text-on-accent-container hover:bg-accent-container/60 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-subtle px-4 py-2 text-xs font-semibold text-on-accent-container hover:bg-accent-container/60 transition-colors"
                 >
                   <MessageSquareText className="w-3.5 h-3.5 text-accent" />
                   Study in Learn Mode
@@ -362,7 +366,7 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                         ? "easy"
                         : "medium"
                   }`}
-                  className="inline-flex items-center gap-1.5 rounded-DEFAULT bg-primary px-3.5 py-2 text-xs font-semibold text-on-primary hover:bg-secondary transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-secondary shadow-sm transition-colors"
                 >
                   <ClipboardCheck className="w-3.5 h-3.5" />
                   Practice quiz

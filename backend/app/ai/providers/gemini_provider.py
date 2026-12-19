@@ -22,6 +22,8 @@ from app.ai.interfaces.llm_provider import (
     QuestionGenerationRequest,
     TutorGenerationResult,
     TutorPromptRequest,
+    WorkCheckResult,
+    WorkCheckStepMarkDTO,
 )
 from app.ai.prompts.assessment_prompts import build_assessment_generation_prompt
 from app.ai.prompts.evaluation_prompts import build_descriptive_evaluation_prompt
@@ -29,6 +31,7 @@ from app.ai.prompts.tutor_prompts import (
     build_image_analysis_prompt,
     build_tutor_system_prompt,
     build_tutor_user_prompt,
+    build_work_check_prompt,
 )
 from app.core.config import Settings
 from app.core.exceptions import AIProviderError, AIProviderUnavailableError
@@ -45,6 +48,10 @@ _LATEX_CTRL_REPAIRS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\x08(eta\b|egin\{|ar\{|inom\{)"), r"\\b\1"),
     (re.compile(r"\r(ight\b|ho\b|angle\b)"), r"\\r\1"),
 ]
+_LITERAL_NEWLINE_RE = re.compile(
+    r"\\n(?!(?:eq|e\b|u\b|abla|ot|eg|ewline|oindent|ormalsize|atural|less|gtr|leq|geq|sim|mid|parallel|exists|i\b|olimits|onumber|otag))"
+)
+_BROKEN_DISPLAY_CLOSE_RE = re.compile(r"(\$\$[^\n$]+?)\$-")
 
 
 class _TutorJsonSchema(BaseModel):
@@ -54,6 +61,7 @@ class _TutorJsonSchema(BaseModel):
     hints: list[str] = Field(default_factory=list)
     possible_misunderstanding: str | None = None
     common_mistakes: list[str] = Field(default_factory=list)
+    visual_query: str | None = None
 
 
 class _ImageAnalysisJsonSchema(BaseModel):
@@ -62,6 +70,34 @@ class _ImageAnalysisJsonSchema(BaseModel):
     extracted_question: str | None = None
     detected_subject: str | None = None
     detected_concepts: list[str] = Field(default_factory=list)
+
+
+class _StepMarkJsonSchema(BaseModel):
+    step_label: str
+    awarded: float
+    max_marks: float
+    status: str
+    comment: str
+
+
+class _WorkCheckJsonSchema(BaseModel):
+    is_readable: bool
+    clarity_issue: str | None = None
+    extracted_question: str | None = None
+    student_attempt_summary: str | None = None
+    detected_subject: str | None = None
+    detected_concepts: list[str] = Field(default_factory=list)
+    verdict: str = "needs_more_work"
+    score_awarded: float = 0.0
+    max_marks: float = 4.0
+    first_error_line: str | None = None
+    error_type: str | None = None
+    step_marks: list[_StepMarkJsonSchema] = Field(default_factory=list)
+    what_you_did_right: list[str] = Field(default_factory=list)
+    answer: str = ""
+    guiding_question: str | None = None
+    hints: list[str] = Field(default_factory=list)
+    common_mistakes: list[str] = Field(default_factory=list)
 
 
 class _RubricBreakdownSchema(BaseModel):
@@ -78,10 +114,12 @@ class _EvaluationJsonSchema(BaseModel):
 
 
 def repair_latex_control_chars(text: str) -> str:
-    """Restore accidental JSON escape collisions inside LaTeX commands (e.g. \\t + ext{ -> \\text{)."""
+    """Restore accidental JSON escape collisions and literal \\n sequences in AI text."""
     repaired = text
     for pattern, replacement in _LATEX_CTRL_REPAIRS:
         repaired = pattern.sub(replacement, repaired)
+    repaired = _LITERAL_NEWLINE_RE.sub("\n", repaired)
+    repaired = _BROKEN_DISPLAY_CLOSE_RE.sub(r"\1$$", repaired)
     return repaired
 
 
@@ -238,6 +276,11 @@ class GeminiProvider(LLMProvider):
             common_mistakes=[
                 str(m) for m in data.get("common_mistakes", []) if isinstance(m, str)
             ],
+            visual_query=(
+                str(data["visual_query"]).strip()
+                if isinstance(data.get("visual_query"), str) and data["visual_query"].strip()
+                else None
+            ),
             model_name=self._settings.gemini_tutor_model,
             provider_mode="gemini",
         )
@@ -285,6 +328,95 @@ class GeminiProvider(LLMProvider):
             ),
             detected_concepts=[
                 str(c) for c in data.get("detected_concepts", []) if isinstance(c, str)
+            ],
+            provider_mode="gemini",
+        )
+
+    async def grade_handwritten_work(
+        self,
+        *,
+        image_bytes: bytes,
+        mime_type: str,
+        user_note: str | None,
+        mode: str,
+        language: str,
+        max_marks: float,
+        student_context,
+    ) -> WorkCheckResult:
+        prompt = build_work_check_prompt(
+            user_note=user_note,
+            mode=mode,
+            language=language,
+            max_marks=max_marks,
+            student_context=student_context,
+        )
+        contents = [
+            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+            prompt,
+        ]
+        data = await self._generate_json(
+            model=self._settings.gemini_multimodal_model,
+            contents=contents,
+            temperature=0.15,
+            response_schema=_WorkCheckJsonSchema,
+        )
+        if not isinstance(data.get("is_readable"), bool):
+            raise AIProviderError("AI work-check response is missing boolean 'is_readable'.")
+
+        raw_steps = data.get("step_marks") or []
+        step_marks: list[WorkCheckStepMarkDTO] = []
+        for s in raw_steps:
+            if not isinstance(s, dict):
+                continue
+            try:
+                awarded_val = float(s.get("awarded", 0.0))
+                max_val = float(s.get("max_marks", 1.0))
+            except (TypeError, ValueError):
+                continue
+            step_marks.append(
+                WorkCheckStepMarkDTO(
+                    step_label=str(s.get("step_label", "Working")).strip() or "Working",
+                    awarded=awarded_val,
+                    max_marks=max_val,
+                    status=str(s.get("status", "partial")).strip().lower(),
+                    comment=str(s.get("comment", "")).strip(),
+                )
+            )
+
+        try:
+            score_val = float(data.get("score_awarded", 0.0))
+        except (TypeError, ValueError):
+            score_val = 0.0
+
+        def _opt_str(key: str) -> str | None:
+            val = data.get(key)
+            return val.strip() if isinstance(val, str) and val.strip() else None
+
+        return WorkCheckResult(
+            is_readable=data["is_readable"],
+            clarity_issue=_opt_str("clarity_issue"),
+            extracted_question=_opt_str("extracted_question"),
+            student_attempt_summary=_opt_str("student_attempt_summary"),
+            detected_subject=_opt_str("detected_subject"),
+            detected_concepts=[
+                str(c) for c in data.get("detected_concepts", []) if isinstance(c, str)
+            ],
+            verdict=_opt_str("verdict") or "needs_more_work",
+            score_awarded=score_val,
+            max_marks=max_marks,
+            first_error_line=_opt_str("first_error_line"),
+            error_type=_opt_str("error_type"),
+            step_marks=step_marks,
+            what_you_did_right=[
+                str(item).strip()
+                for item in data.get("what_you_did_right", [])
+                if isinstance(item, str) and item.strip()
+            ],
+            answer=_opt_str("answer") or "",
+            guiding_question=_opt_str("guiding_question"),
+            hints=[str(h) for h in data.get("hints", []) if isinstance(h, str) and h.strip()],
+            common_mistakes=[
+                str(m) for m in data.get("common_mistakes", []) if isinstance(m, str) and m.strip()
             ],
             provider_mode="gemini",
         )
@@ -343,6 +475,18 @@ class GeminiProvider(LLMProvider):
                         str(item["misconception_tag"]).strip()
                         if isinstance(item.get("misconception_tag"), str)
                         and item["misconception_tag"].strip()
+                        else None
+                    ),
+                    section_group=(
+                        str(item["section_group"]).strip()
+                        if isinstance(item.get("section_group"), str)
+                        and item["section_group"].strip()
+                        else None
+                    ),
+                    pyq_pattern_tag=(
+                        str(item["pyq_pattern_tag"]).strip()
+                        if isinstance(item.get("pyq_pattern_tag"), str)
+                        and item["pyq_pattern_tag"].strip()
                         else None
                     ),
                 )

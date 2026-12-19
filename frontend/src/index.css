@@ -214,3 +214,70 @@ html.font-style-accessible body {
     break-inside: avoid;
   }
 }
+
+/* Editorial typography & Nurvexa-inspired tactile visuals */
+.font-display {
+  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.font-editorial {
+  font-family: "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+}
+
+.font-mono-math {
+  font-family: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.gyaana-hero-glow {
+  background:
+    radial-gradient(600px circle at 85% 20%, rgba(79, 70, 229, 0.1), transparent 65%),
+    radial-gradient(500px circle at 12% 75%, rgba(13, 148, 136, 0.08), transparent 60%),
+    radial-gradient(380px circle at 55% 10%, rgba(190, 18, 60, 0.045), transparent 55%);
+}
+
+.dark .gyaana-hero-glow {
+  background:
+    radial-gradient(650px circle at 85% 20%, rgba(99, 102, 241, 0.15), transparent 65%),
+    radial-gradient(520px circle at 12% 75%, rgba(20, 184, 166, 0.11), transparent 60%);
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+
+input[type="range"].gyaana-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].gyaana-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #4f46e5;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(55, 48, 163, 0.35);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+input[type="range"].gyaana-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}

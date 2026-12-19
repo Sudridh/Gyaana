@@ -55,6 +55,10 @@ class Assessment(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     question_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     provider_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="mock")
     curriculum_grounded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    exam_mode: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="practice", server_default="practice"
+    )
+    time_limit_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     questions: Mapped[list["Question"]] = relationship(
@@ -106,6 +110,8 @@ class Question(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     marking_rubric: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
     max_points: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     misconception_tag: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    section_group: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    pyq_pattern_tag: Mapped[str | None] = mapped_column(String(140), nullable=True)
 
     assessment: Mapped["Assessment"] = relationship(back_populates="questions")
     options: Mapped[list["AnswerOption"]] = relationship(

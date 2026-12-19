@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.interfaces.llm_provider import LLMProvider, RetrievedContextChunk
+from app.ai.interfaces.llm_provider import LLMProvider, RetrievedContextChunk, WorkCheckResult
 from app.ai.orchestration.tutor_orchestrator import TutorOrchestrator
 from app.core.config import Settings
 from app.core.exceptions import ForbiddenError, NotFoundError, ValidationError
@@ -22,11 +22,86 @@ from app.schemas.tutor import (
     ConversationDetailResponse,
     ConversationSummaryResponse,
     MessageResponse,
+    StepMarkResponse,
     TutorChatRequest,
     TutorChatResponse,
     TutorImageResponse,
+    VisualReferenceResponse,
+    WebSourceResponse,
+    WorkCheckResponse,
 )
 from app.services.student_service import StudentService
+from app.services.visual_reference_service import fetch_visuals_and_web_sources
+
+
+def _round_half(val: float) -> float:
+    return round(val * 2.0) / 2.0
+
+
+def _normalize_work_check(raw: WorkCheckResult, requested_max_marks: float) -> WorkCheckResponse:
+    """Deterministically normalize AI-proposed step marks so totals match requested max_marks."""
+    target_total = max(0.5, float(requested_max_marks))
+    normalized_steps: list[StepMarkResponse] = []
+
+    if raw.step_marks:
+        raw_max_sum = sum(max(0.5, float(s.max_marks)) for s in raw.step_marks)
+        scale = target_total / raw_max_sum if raw_max_sum > 0 else 1.0
+        running_max = 0.0
+
+        for idx, step in enumerate(raw.step_marks):
+            base_max = max(0.5, float(step.max_marks))
+            if idx == len(raw.step_marks) - 1:
+                step_max = max(0.5, _round_half(target_total - running_max))
+            else:
+                step_max = max(0.5, _round_half(base_max * scale))
+                running_max += step_max
+
+            scaled_awarded = float(step.awarded) * (step_max / base_max)
+            awarded = max(0.0, min(step_max, _round_half(scaled_awarded)))
+            if awarded >= step_max:
+                status = "full"
+            elif awarded > 0:
+                status = "partial"
+            else:
+                status = "zero"
+
+            normalized_steps.append(
+                StepMarkResponse(
+                    step_label=step.step_label.strip() or f"Step {idx + 1}",
+                    awarded=awarded,
+                    max_marks=step_max,
+                    status=status,
+                    comment=step.comment.strip(),
+                )
+            )
+        final_max_total = _round_half(sum(s.max_marks for s in normalized_steps))
+        total_awarded = max(
+            0.0, min(final_max_total, _round_half(sum(s.awarded for s in normalized_steps)))
+        )
+    else:
+        final_max_total = target_total
+        total_awarded = max(0.0, min(final_max_total, _round_half(float(raw.score_awarded))))
+
+    ratio = total_awarded / final_max_total if final_max_total > 0 else 0.0
+    if ratio >= 0.95:
+        verdict = "correct"
+    elif ratio >= 0.35:
+        verdict = "partially_correct"
+    elif normalized_steps:
+        verdict = "incorrect"
+    else:
+        verdict = "needs_more_work"
+
+    return WorkCheckResponse(
+        student_attempt_summary=raw.student_attempt_summary,
+        verdict=verdict,
+        score_awarded=total_awarded,
+        max_marks=final_max_total,
+        first_error_line=None if verdict == "correct" else raw.first_error_line,
+        error_type=None if verdict == "correct" else raw.error_type,
+        step_marks=normalized_steps,
+        what_you_did_right=raw.what_you_did_right,
+    )
 
 
 def _chunks_to_citations(chunks: list[RetrievedContextChunk]) -> list[CitationResponse]:
@@ -186,6 +261,15 @@ class TutoringService:
             stream=student.stream,
         )
         citations = _chunks_to_citations(output.retrieved_chunks)
+        visuals_raw: list[dict] = []
+        web_sources_raw: list[dict] = []
+        if self.settings.enable_web_visuals:
+            visuals_raw, web_sources_raw = await fetch_visuals_and_web_sources(
+                output.generation.visual_query,
+                fallback_concepts=output.generation.detected_concepts,
+                timeout_seconds=self.settings.web_visuals_timeout_seconds,
+            )
+
         assistant_msg = await self.conversations.add_message(
             conversation_id=conversation.id,
             role="assistant",
@@ -195,6 +279,8 @@ class TutoringService:
             curriculum_grounded=output.curriculum_grounded,
             provider_mode=output.generation.provider_mode,
             citations_json=[c.model_dump() for c in citations],
+            visual_references_json=visuals_raw,
+            web_sources_json=web_sources_raw,
         )
         await self.session.commit()
 
@@ -212,6 +298,8 @@ class TutoringService:
             curriculum_grounded=output.curriculum_grounded,
             grounding_note=output.grounding_note,
             sources=citations,
+            visual_references=[VisualReferenceResponse(**v) for v in visuals_raw],
+            web_sources=[WebSourceResponse(**w) for w in web_sources_raw],
             provider_mode=output.generation.provider_mode,
             model_name=output.generation.model_name,
         )
@@ -228,9 +316,15 @@ class TutoringService:
         subject_id: uuid.UUID | None,
         topic_id: uuid.UUID | None,
         conversation_id: uuid.UUID | None,
+        task_type: str = "question",
+        max_marks: float = 4.0,
     ) -> TutorImageResponse:
         if mode not in ("learn", "solve"):
             raise ValidationError("Mode must be 'learn' or 'solve'.")
+        if task_type not in ("question", "check_work"):
+            raise ValidationError("task_type must be 'question' or 'check_work'.")
+        if max_marks < 1.0 or max_marks > 10.0:
+            raise ValidationError("max_marks must be between 1 and 10.")
         resolved_lang = language or student.preferred_language
 
         processed = validate_and_preprocess_image(
@@ -251,6 +345,21 @@ class TutoringService:
             active_chapter=chapter_title,
             active_topic=topic_title,
         )
+
+        if task_type == "check_work":
+            return await self._handle_work_check(
+                student=student,
+                processed=processed,
+                note=note,
+                mode=mode,
+                resolved_lang=resolved_lang,
+                subject_id=subject_id,
+                topic_id=topic_id,
+                conversation_id=conversation_id,
+                subject_name=subject_name,
+                student_context=student_context,
+                max_marks=max_marks,
+            )
 
         analysis = await self.orchestrator.analyze_image(
             image_bytes=processed.data,
@@ -320,6 +429,15 @@ class TutoringService:
             stream=student.stream,
         )
         citations = _chunks_to_citations(output.retrieved_chunks)
+        visuals_raw: list[dict] = []
+        web_sources_raw: list[dict] = []
+        if self.settings.enable_web_visuals:
+            visuals_raw, web_sources_raw = await fetch_visuals_and_web_sources(
+                output.generation.visual_query,
+                fallback_concepts=output.generation.detected_concepts or analysis.detected_concepts,
+                timeout_seconds=self.settings.web_visuals_timeout_seconds,
+            )
+
         assistant_msg = await self.conversations.add_message(
             conversation_id=conversation.id,
             role="assistant",
@@ -329,6 +447,8 @@ class TutoringService:
             curriculum_grounded=output.curriculum_grounded,
             provider_mode=output.generation.provider_mode,
             citations_json=[c.model_dump() for c in citations],
+            visual_references_json=visuals_raw,
+            web_sources_json=web_sources_raw,
         )
         await self.session.commit()
 
@@ -348,8 +468,135 @@ class TutoringService:
             curriculum_grounded=output.curriculum_grounded,
             grounding_note=output.grounding_note,
             sources=citations,
+            visual_references=[VisualReferenceResponse(**v) for v in visuals_raw],
+            web_sources=[WebSourceResponse(**w) for w in web_sources_raw],
             image_metadata=processed.to_metadata(),
             provider_mode=output.generation.provider_mode,
+        )
+
+    async def _handle_work_check(
+        self,
+        *,
+        student: Student,
+        processed,
+        note: str | None,
+        mode: str,
+        resolved_lang: str,
+        subject_id: uuid.UUID | None,
+        topic_id: uuid.UUID | None,
+        conversation_id: uuid.UUID | None,
+        subject_name: str | None,
+        student_context,
+        max_marks: float,
+    ) -> TutorImageResponse:
+        work = await self.orchestrator.grade_handwritten_work(
+            image_bytes=processed.data,
+            mime_type=processed.mime_type,
+            user_note=note,
+            mode=mode,
+            language=resolved_lang,
+            max_marks=max_marks,
+            student_context=student_context,
+        )
+
+        if not work.is_readable:
+            clarity_msg = (
+                work.clarity_issue
+                or "Your handwritten work could not be read reliably. Please upload a sharper, well-lit photo."
+            )
+            return TutorImageResponse(
+                task_type="check_work",
+                image_readable=False,
+                clarity_issue=clarity_msg,
+                extracted_question=None,
+                detected_subject=work.detected_subject,
+                mode=mode,
+                language=resolved_lang,
+                answer=(
+                    f"I could not read your handwritten steps clearly: {clarity_msg} "
+                    "Please retake the photo directly above the page in good lighting."
+                ),
+                grounding_note="Image was unreadable; no marks were awarded to avoid guessing.",
+                image_metadata=processed.to_metadata(),
+                provider_mode=work.provider_mode,
+            )
+
+        work_check_resp = _normalize_work_check(work, max_marks)
+        query_seed = work.extracted_question or note or ""
+        chunks: list[RetrievedContextChunk] = []
+        if query_seed.strip():
+            chunks = await self.orchestrator.retriever.retrieve(
+                query=query_seed,
+                grade_id=student.grade_id,
+                subject_id=subject_id,
+                stream=student.stream,
+                language=resolved_lang,
+            )
+        citations = _chunks_to_citations(chunks)
+        grounded = bool(citations)
+        grounding_note = (
+            f"Checked with {len(citations)} retrieved reference chunk(s) matching Grade {student_context.grade_number}"
+            + (f" {subject_name}." if subject_name else ".")
+            if grounded
+            else "Graded using NEB partial step-marking rules without matching textbook citations."
+        )
+
+        title_seed = f"Work check: {work.extracted_question or note or 'Handwritten solution'}"
+        conversation = await self._get_or_create_conversation(
+            student=student,
+            conversation_id=conversation_id,
+            title_seed=title_seed,
+            mode=mode,
+            language=resolved_lang,
+            subject_id=subject_id,
+            topic_id=topic_id,
+        )
+        user_content = f"[Check My Work] {work.extracted_question or note or 'Handwritten solution attempt'}"
+        await self.conversations.add_message(
+            conversation_id=conversation.id,
+            role="user",
+            content=user_content,
+            mode=mode,
+            language=resolved_lang,
+            has_image=True,
+            image_metadata={**processed.to_metadata(), "task_type": "check_work"},
+        )
+        assistant_msg = await self.conversations.add_message(
+            conversation_id=conversation.id,
+            role="assistant",
+            content=work.answer,
+            mode=mode,
+            language=resolved_lang,
+            curriculum_grounded=grounded,
+            provider_mode=work.provider_mode,
+            citations_json=[c.model_dump() for c in citations],
+            image_metadata={
+                "task_type": "check_work",
+                "work_check": work_check_resp.model_dump(),
+            },
+        )
+        await self.session.commit()
+
+        return TutorImageResponse(
+            conversation_id=conversation.id,
+            message_id=assistant_msg.id,
+            task_type="check_work",
+            image_readable=True,
+            extracted_question=work.extracted_question,
+            detected_subject=work.detected_subject or subject_name,
+            mode=mode,
+            language=resolved_lang,
+            answer=work.answer,
+            detected_concepts=work.detected_concepts,
+            guiding_question=work.guiding_question,
+            hints=work.hints,
+            common_mistakes=work.common_mistakes,
+            work_check=work_check_resp,
+            curriculum_grounded=grounded,
+            grounding_note=grounding_note,
+            sources=citations,
+            image_metadata=processed.to_metadata(),
+            provider_mode=work.provider_mode,
         )
 
     async def list_conversations(

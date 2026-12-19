@@ -35,6 +35,7 @@ def test_settings() -> Settings:
         jwt_secret_key="test-secret-key-for-unit-and-integration-tests-32chars",
         supabase_jwt_secret="test-supabase-jwt-secret-key-32-characters-long",
         ai_provider="mock",
+        enable_web_visuals=False,
         rate_limit_enabled=False,
         rag_min_similarity=0.10,
     )

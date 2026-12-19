@@ -52,6 +52,8 @@ async def tutor_image(
     subject_id: uuid.UUID | None = Form(default=None),
     topic_id: uuid.UUID | None = Form(default=None),
     conversation_id: uuid.UUID | None = Form(default=None),
+    task_type: str = Form(default="question"),
+    max_marks: float = Form(default=4.0),
     student: Student = Depends(get_current_student),
     session: AsyncSession = Depends(get_db_session),
     provider: LLMProvider = Depends(get_provider_dep),
@@ -71,6 +73,8 @@ async def tutor_image(
         subject_id=subject_id,
         topic_id=topic_id,
         conversation_id=conversation_id,
+        task_type=task_type.strip().lower(),
+        max_marks=max_marks,
     )
 
 

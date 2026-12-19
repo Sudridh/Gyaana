@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     rag_chunk_size_words: int = Field(default=220, ge=40, le=1000)
     rag_chunk_overlap_words: int = Field(default=40, ge=0, le=300)
 
+    # Visual diagrams & verified web sources (Wikipedia / Wikimedia Commons)
+    enable_web_visuals: bool = True
+    web_visuals_timeout_seconds: float = Field(default=4.0, gt=0)
+
     # Tutor memory
     tutor_context_window_messages: int = Field(default=10, ge=2, le=50)
     tutor_max_history_chars: int = Field(default=6000, ge=500, le=40000)

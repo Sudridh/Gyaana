@@ -85,6 +85,12 @@ export function useVoiceInput({
   }, []);
 
   const startListening = useCallback(() => {
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      onError?.(
+        "Voice input requires HTTPS or localhost. Open Gyaana using the HTTPS link or localhost.",
+      );
+      return;
+    }
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       onError?.("Voice input is not supported in this browser. Try Chrome or Edge.");
@@ -103,7 +109,11 @@ export function useVoiceInput({
       if (first) onTranscript(first);
     };
     recognition.onerror = (event) => {
-      if (event.error !== "no-speech" && event.error !== "aborted") {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        onError?.(
+          "Microphone access was blocked. Click the padlock/tune icon in your browser address bar to allow the microphone.",
+        );
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
         onError?.(`Microphone error: ${event.error}. Please check browser permissions.`);
       }
       setListening(false);

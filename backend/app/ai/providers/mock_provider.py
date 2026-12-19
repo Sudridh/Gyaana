@@ -18,6 +18,8 @@ from app.ai.interfaces.llm_provider import (
     QuestionGenerationRequest,
     TutorGenerationResult,
     TutorPromptRequest,
+    WorkCheckResult,
+    WorkCheckStepMarkDTO,
 )
 from app.domain.curriculum.config import TutoringMode
 
@@ -220,6 +222,7 @@ class MockLLMProvider(LLMProvider):
                 if "friction" in q_low or "same force" in q_low
                 else None
             )
+            visual_q = concepts[0] if concepts and concepts[0] != "Core Concept" else None
             return TutorGenerationResult(
                 answer=answer,
                 detected_concepts=concepts,
@@ -229,6 +232,7 @@ class MockLLMProvider(LLMProvider):
                 common_mistakes=[
                     "Forgetting to subtract opposing friction before applying F = ma."
                 ],
+                visual_query=visual_q,
                 model_name="mock-tutor-v1",
                 provider_mode="mock",
             )
@@ -260,6 +264,7 @@ class MockLLMProvider(LLMProvider):
                 "5. Verification: Check dimensional consistency and reasonableness of magnitude.\n"
                 f"6. Common Mistakes: Dropping negative signs or mixing non-SI units.{source_note}"
             )
+        visual_q = concepts[0] if concepts and concepts[0] != "Core Concept" else None
         return TutorGenerationResult(
             answer=answer,
             detected_concepts=concepts,
@@ -270,6 +275,7 @@ class MockLLMProvider(LLMProvider):
                 "Mixing non-SI units (e.g., g instead of kg) in calculations.",
                 "Using a single applied force instead of net resultant force.",
             ],
+            visual_query=visual_q,
             model_name="mock-tutor-v1",
             provider_mode="mock",
         )
@@ -316,6 +322,165 @@ class MockLLMProvider(LLMProvider):
             provider_mode="mock",
         )
 
+    async def grade_handwritten_work(
+        self,
+        *,
+        image_bytes: bytes,
+        mime_type: str,
+        user_note: str | None,
+        mode: str,
+        language: str,
+        max_marks: float,
+        student_context,
+    ) -> WorkCheckResult:
+        with Image.open(io.BytesIO(image_bytes)) as img:
+            gray = img.convert("L")
+            stat = ImageStat.Stat(gray)
+            stddev = stat.stddev[0] if stat.stddev else 0.0
+
+        if stddev < 2.0 and not user_note:
+            return WorkCheckResult(
+                is_readable=False,
+                clarity_issue=(
+                    "The uploaded notebook photo appears blank or lacks visible writing contrast. "
+                    "Please take a clearer photo of your rough work in good lighting."
+                ),
+                max_marks=max_marks,
+                provider_mode="mock",
+            )
+
+        scale = max_marks / 4.0
+
+        def _half(val: float) -> float:
+            return round(val * 2.0) / 2.0
+
+        s1_max = _half(1.0 * scale)
+        s2_max = _half(1.0 * scale)
+        s3_max = _half(1.0 * scale)
+        s4_max = max(0.5, round((max_marks - (s1_max + s2_max + s3_max)) * 2.0) / 2.0)
+
+        step_marks = [
+            WorkCheckStepMarkDTO(
+                step_label="Given & SI Units",
+                awarded=_half(s1_max * 0.5),
+                max_marks=s1_max,
+                status="partial",
+                comment="Mass is listed correctly, but 500 g must be converted to 0.5 kg before substituting.",
+            ),
+            WorkCheckStepMarkDTO(
+                step_label="Formula / Principle",
+                awarded=s2_max,
+                max_marks=s2_max,
+                status="full",
+                comment="Correctly stated Newton's second law: F = m * a.",
+            ),
+            WorkCheckStepMarkDTO(
+                step_label="Substitution & Working",
+                awarded=min(s3_max, _half(s3_max * 0.5)),
+                max_marks=s3_max,
+                status="partial",
+                comment="Rearranged correctly for acceleration, but used non-SI mass (500 instead of 0.5).",
+            ),
+            WorkCheckStepMarkDTO(
+                step_label="Final Answer & Unit",
+                awarded=0.0,
+                max_marks=s4_max,
+                status="zero",
+                comment="Final numerical value is off by a factor of 1000 because of the gram-to-kg slip.",
+            ),
+        ]
+        total_awarded = sum(s.awarded for s in step_marks)
+        question_text = (
+            user_note.strip()
+            if user_note and user_note.strip()
+            else "A 500 g block is pushed with a net force of 10 N. Find its acceleration."
+        )
+        guiding = "What do you get when you convert $500\\text{ g}$ into kilograms and re-calculate $a = \\frac{F}{m}$?"
+
+        if language == "ne":
+            answer = (
+                "[MOCK MODE] राम्रो प्रयास! तपाईंले सूत्र $F = ma$ सही छान्नुभएको छ र त्यसलाई "
+                "$a = F/m$ मा सही रूपमा मिलाउनुभएको छ।\n\n"
+                "तर **चरण ३** मा द्रव्यमान $500\\text{ g}$ लाई SI एकाइ $\\text{kg}$ ($0.5\\text{ kg}$) मा "
+                "रूपान्तरण नगरी सिधै राख्नुभएको छ।\n\n"
+                + (
+                    "सही द्रव्यमान $m = 0.5\\text{ kg}$ राखेर आफैं पुनः गणना गर्ने प्रयास गर्नुहोस्।"
+                    if mode == "learn"
+                    else "$$m = \\frac{500}{1000} = 0.5\\text{ kg}$$\n\n"
+                    "$$a = \\frac{F}{m} = \\frac{10}{0.5} = 20\\text{ m/s}^2$$\n\n"
+                    "**Final Answer:** $a = 20\\text{ m/s}^2$\n\n"
+                    "**Verification:** $F = m \\cdot a = 0.5 \\times 20 = 10\\text{ N}$ ✓"
+                )
+            )
+        elif language == "ne_roman":
+            answer = (
+                "[MOCK MODE] Ramro prayas! Tapaile formula $F = ma$ sahi choose garnu bhayo ra "
+                "$a = F/m$ ma thik rearrange garnu bhayo.\n\n"
+                "Tara **Line 3** ma mass $500\\text{ g}$ lai SI unit $\\text{kg}$ ($0.5\\text{ kg}$) ma "
+                "convert nagari sidhai substitute garnu bhayo.\n\n"
+                + (
+                    "Aba $m = 0.5\\text{ kg}$ rakhera afai calculate garera hernuहोस्!"
+                    if mode == "learn"
+                    else "$$m = 0.5\\text{ kg}$$\n\n$$a = \\frac{10}{0.5} = 20\\text{ m/s}^2$$\n\n"
+                    "**Final Answer:** $a = 20\\text{ m/s}^2$\n\n"
+                    "**Verification:** $0.5 \\times 20 = 10\\text{ N}$ ✓"
+                )
+            )
+        elif language == "mixed":
+            answer = (
+                "[MOCK MODE] Good attempt! तपाईंले formula $F = ma$ सही use गर्नुभएको छ।\n\n"
+                "तर **Line 3** मा $500\\text{ g}$ लाई SI unit $\\text{kg}$ ($0.5\\text{ kg}$) मा convert गर्न छुट्यो।\n\n"
+                + (
+                    "Hint: Convert grams to kg first, then plug into $a = F/m$."
+                    if mode == "learn"
+                    else "$$a = \\frac{10\\text{ N}}{0.5\\text{ kg}} = 20\\text{ m/s}^2$$\n\n"
+                    "**Final Answer:** $a = 20\\text{ m/s}^2$\n\n"
+                    "**Verification:** $F = 0.5 \\times 20 = 10\\text{ N}$ ✓"
+                )
+            )
+        else:
+            answer = (
+                "[MOCK MODE] Great effort! You picked the right law ($F = ma$) and rearranged it cleanly.\n\n"
+                "The slip happened on **Line 3**: mass was substituted in grams ($500\\text{ g}$) instead of SI kilograms ($0.5\\text{ kg}$), which throws off the final answer by a factor of 1000.\n\n"
+                + (
+                    "### Next Step\nConvert $500\\text{ g}$ to $\\text{kg}$ first, then divide $10\\text{ N}$ by that mass to get the corrected acceleration!"
+                    if mode == "learn"
+                    else "### Corrected Steps\n"
+                    "$$m = 500\\text{ g} = 0.5\\text{ kg}$$\n\n"
+                    "$$a = \\frac{F}{m} = \\frac{10\\text{ N}}{0.5\\text{ kg}} = 20\\text{ m/s}^2$$\n\n"
+                    "**Final Answer:** $a = 20\\text{ m/s}^2$\n\n"
+                    "**Verification:** $F = m \\cdot a = 0.5 \\times 20 = 10\\text{ N}$ ✓"
+                )
+            )
+
+        return WorkCheckResult(
+            is_readable=True,
+            clarity_issue=None,
+            extracted_question=f"[MOCK CHECK] {question_text}",
+            student_attempt_summary="Student wrote F = ma, rearranged to a = F/m, and substituted m = 500 g directly.",
+            detected_subject=student_context.active_subject or "Physics",
+            detected_concepts=_extract_concepts(question_text),
+            verdict="partially_correct",
+            score_awarded=total_awarded,
+            max_marks=max_marks,
+            first_error_line="Line 3: Substituted mass in grams (500 g) instead of converting to SI kilograms (0.5 kg).",
+            error_type="SI Unit Conversion",
+            step_marks=step_marks,
+            what_you_did_right=[
+                "Identified Newton's second law (F = ma) correctly.",
+                "Rearranged the formula properly to solve for acceleration (a = F/m).",
+            ],
+            answer=answer,
+            guiding_question=guiding if mode == "learn" else None,
+            hints=[
+                "Always convert g → kg, cm → m, and min → s before substituting into SI formulas."
+            ],
+            common_mistakes=[
+                "Substituting mass in grams instead of kilograms in F = ma."
+            ],
+            provider_mode="mock",
+        )
+
     async def generate_questions(
         self, request: QuestionGenerationRequest
     ) -> list[GeneratedQuestionDTO]:
@@ -325,6 +490,20 @@ class MockLLMProvider(LLMProvider):
             k in low_subj
             for k in ("math", "calculus", "integrat", "differentiat", "algebra", "trig")
         )
+        is_chem = any(
+            k in low_subj
+            for k in ("chem", "stoich", "mole", "atomic", "bond", "equilib", "acid", "ph")
+        )
+        is_see = request.grade_number <= 10 or "see" in low_subj
+
+        if request.section_slots:
+            return self._generate_exam_slot_questions(
+                request=request,
+                topic_label=topic_label,
+                is_math=is_math,
+                is_chem=is_chem,
+                is_see=is_see,
+            )
 
         bank: list[GeneratedQuestionDTO]
         if is_math:
@@ -378,6 +557,59 @@ class MockLLMProvider(LLMProvider):
                     ],
                     max_points=2.0,
                     misconception_tag="missing_constant_of_integration",
+                ),
+            ]
+        elif is_chem:
+            bank = [
+                GeneratedQuestionDTO(
+                    question_type="mcq",
+                    difficulty=request.difficulty,
+                    prompt="Which of the following represents the molar volume of an ideal gas at STP?",
+                    topic_name=topic_label,
+                    options=[
+                        GeneratedOptionDTO("A", "22.4 L/mol"),
+                        GeneratedOptionDTO("B", "11.2 L/mol"),
+                        GeneratedOptionDTO("C", "24.8 L/mol"),
+                        GeneratedOptionDTO("D", "1.0 L/mol"),
+                    ],
+                    expected_answer="A",
+                    explanation="At STP (273.15 K, 1 atm), 1 mole of any ideal gas occupies 22.4 L.",
+                    max_points=1.0,
+                    misconception_tag="stp_molar_volume_error",
+                ),
+                GeneratedQuestionDTO(
+                    question_type="numerical",
+                    difficulty=request.difficulty,
+                    prompt="How many moles are present in 100 g of CaCO3 (molar mass = 100 g/mol)?",
+                    topic_name=topic_label,
+                    given_values={"mass_g": 100, "molar_mass_g_mol": 100},
+                    expected_answer="1",
+                    expected_unit="mol",
+                    explanation="n = m / M = 100 / 100 = 1 mol.",
+                    max_points=2.0,
+                    misconception_tag="mole_conversion_error",
+                ),
+                GeneratedQuestionDTO(
+                    question_type="short_answer",
+                    difficulty=request.difficulty,
+                    prompt="State Le Chatelier's principle and explain what happens if a catalyst is added to an equilibrium mixture.",
+                    topic_name=topic_label,
+                    expected_answer="When a system at equilibrium is disturbed, it shifts to counteract the disturbance. A catalyst speeds up forward and reverse rates equally without shifting equilibrium position.",
+                    explanation="A catalyst lowers activation energy for both directions equally.",
+                    marking_rubric=[
+                        {
+                            "criterion": "States Le Chatelier's principle",
+                            "points": 1.0,
+                            "keywords": ["equilibrium", "disturb", "shift", "counteract"],
+                        },
+                        {
+                            "criterion": "Explains catalyst has no shift effect",
+                            "points": 1.0,
+                            "keywords": ["catalyst", "rate", "equal", "shift"],
+                        },
+                    ],
+                    max_points=2.0,
+                    misconception_tag="catalyst_equilibrium_confusion",
                 ),
             ]
         else:
@@ -488,6 +720,168 @@ class MockLLMProvider(LLMProvider):
                 )
             )
         return selected
+
+    def _generate_exam_slot_questions(
+        self,
+        *,
+        request: QuestionGenerationRequest,
+        topic_label: str,
+        is_math: bool,
+        is_chem: bool,
+        is_see: bool,
+    ) -> list[GeneratedQuestionDTO]:
+        """Generate structured Group A/B/C NEB or SEE mock exam questions matching exact slot marks."""
+        if is_math:
+            mcq_pool = [
+                ("The derivative of f(x) = x^3 with respect to x is:", [("A", "3x^2"), ("B", "x^2"), ("C", "3x"), ("D", "x^4/4")], "A", "Power rule: d/dx(x^n) = n x^(n-1)."),
+                ("Which term must always be added to an indefinite integral?", [("A", "Constant of integration (+C)"), ("B", "Zero"), ("C", "dx"), ("D", "Derivative")], "A", "Since d/dx(C) = 0, indefinite integrals represent a family of functions."),
+                ("The discriminant of ax^2 + bx + c = 0 is:", [("A", "b^2 - 4ac"), ("B", "b^2 + 4ac"), ("C", "4ac - b^2"), ("D", "b - 4ac")], "A", "Δ = b^2 - 4ac determines the nature of quadratic roots."),
+                ("What is the value of sin^2(θ) + cos^2(θ)?", [("A", "1"), ("B", "0"), ("C", "2"), ("D", "tan(θ)")], "A", "Fundamental Pythagorean trigonometric identity."),
+            ]
+        elif is_chem:
+            mcq_pool = [
+                ("The molar volume of an ideal gas at STP is:", [("A", "22.4 L/mol"), ("B", "11.2 L/mol"), ("C", "2.24 L/mol"), ("D", "44.8 L/mol")], "A", "At 273.15 K and 1 atm, 1 mol of ideal gas occupies 22.4 L."),
+                ("What is the approximate bond angle in a water (H2O) molecule according to VSEPR theory?", [("A", "104.5°"), ("B", "109.5°"), ("C", "120°"), ("D", "180°")], "A", "Two lone pairs compress the H-O-H angle from 109.5° to 104.5°."),
+                ("Which rule states that no two electrons in an atom can have the same four quantum numbers?", [("A", "Pauli Exclusion Principle"), ("B", "Hund's Rule"), ("C", "Aufbau Principle"), ("D", "Dalton's Law")], "A", "Pauli Exclusion limits each orbital to two opposite-spin electrons."),
+                ("Which factor speeds up both forward and reverse reactions equally without shifting equilibrium?", [("A", "Catalyst"), ("B", "Temperature"), ("C", "Pressure"), ("D", "Concentration")], "A", "Catalysts lower activation energy symmetrically."),
+            ]
+        elif is_see:
+            mcq_pool = [
+                ("The SI unit of liquid pressure is:", [("A", "Pascal (Pa)"), ("B", "Newton (N)"), ("C", "Joule (J)"), ("D", "Watt (W)")], "A", "1 Pa = 1 N/m^2."),
+                ("1 unit of household electricity (1 kWh) equals:", [("A", "3.6 × 10^6 J"), ("B", "3.6 × 10^3 J"), ("C", "1000 J"), ("D", "60 J")], "A", "1 kW × 3600 s = 3,600,000 J."),
+                ("A solution with pH = 3 is:", [("A", "Strongly acidic"), ("B", "Neutral"), ("C", "Weakly basic"), ("D", "Strongly basic")], "A", "Solutions below pH 7 are acidic."),
+                ("Transformers work only on:", [("A", "Alternating Current (AC)"), ("B", "Direct Current (DC)"), ("C", "Static charge"), ("D", "Chemical cells")], "A", "Mutual induction requires a changing magnetic flux from AC."),
+            ]
+        else:
+            mcq_pool = [
+                ("For a body of constant mass, Newton's second law reduces to:", [("A", "F_net = ma"), ("B", "F_net = mv"), ("C", "F_net = m/a"), ("D", "F_net = p/t")], "A", "F_net = dp/dt = m(dv/dt) = ma for constant mass."),
+                ("The SI unit of work done is equivalent to:", [("A", "N·m"), ("B", "N/m"), ("C", "kg·m/s"), ("D", "J/s")], "A", "1 Joule = 1 Newton × 1 meter."),
+                ("Action and reaction forces in Newton's third law do not cancel because they:", [("A", "Act on two different bodies"), ("B", "Have unequal magnitudes"), ("C", "Act in the same direction"), ("D", "Have different units")], "A", "Forces cancel only when acting on the same body."),
+                ("Acceleration due to gravity g at altitude h (h << R) changes as:", [("A", "Decreases slightly"), ("B", "Increases linearly"), ("C", "Becomes zero"), ("D", "Remains constant")], "A", "g_h = g(1 - 2h/R) decreases as altitude increases."),
+                ("If net force doubles at constant mass, acceleration:", [("A", "Doubles"), ("B", "Halves"), ("C", "Stays unchanged"), ("D", "Quadruples")], "A", "a = F_net / m is directly proportional to F_net."),
+                ("Which quantity is conserved in the absence of non-conservative forces?", [("A", "Total mechanical energy"), ("B", "Velocity"), ("C", "Displacement"), ("D", "Power")], "A", "KE + PE remains constant under conservative forces."),
+                ("The rate of doing work is called:", [("A", "Power"), ("B", "Impulse"), ("C", "Momentum"), ("D", "Inertia")], "A", "P = W/t has SI unit Watt (J/s)."),
+            ]
+
+        results: list[GeneratedQuestionDTO] = []
+        mcq_i = 0
+        for slot in request.section_slots:
+            sec_group = slot["section_group"]
+            q_type = slot["question_type"]
+            pts = float(slot["max_points"])
+            pattern_tag = slot["default_pattern_tag"]
+
+            if q_type == "mcq":
+                prompt_t, opts, ans, exp = mcq_pool[mcq_i % len(mcq_pool)]
+                mcq_i += 1
+                results.append(
+                    GeneratedQuestionDTO(
+                        question_type="mcq",
+                        difficulty=request.difficulty,
+                        prompt=prompt_t,
+                        topic_name=topic_label,
+                        options=[GeneratedOptionDTO(lbl, txt) for lbl, txt in opts],
+                        expected_answer=ans,
+                        explanation=exp,
+                        max_points=pts,
+                        misconception_tag="conceptual_mcq_trap",
+                        section_group=sec_group,
+                        pyq_pattern_tag=f"{pattern_tag} · Conceptual Trap MCQ",
+                    )
+                )
+            elif q_type == "short_answer":
+                part_a = round(pts * 0.4, 2)
+                part_b = round(pts - part_a, 2)
+                if is_chem:
+                    prompt = (
+                        f"(a) Define limiting reagent in a balanced chemical reaction. [{part_a:g}] "
+                        f"(b) Calculate the number of moles in 44 g of CO2 (molar mass = 44 g/mol) and its volume at STP. [{part_b:g}]"
+                    )
+                    expected = "(a) The limiting reagent is the reactant completely consumed first, limiting product yield. (b) n = 44/44 = 1 mol; volume at STP = 22.4 L."
+                    kws_a, kws_b = ["limiting", "consumed", "first", "product"], ["mole", "22.4", "stp"]
+                elif is_math:
+                    prompt = (
+                        f"(a) State the power rule of differentiation. [{part_a:g}] "
+                        f"(b) Differentiate f(x) = 3x^2 + 4x and evaluate at x = 2. [{part_b:g}]"
+                    )
+                    expected = "(a) d/dx(x^n) = n*x^(n-1). (b) f'(x) = 6x + 4, so f'(2) = 16."
+                    kws_a, kws_b = ["power", "rule", "derivative"], ["6x", "16"]
+                elif is_see:
+                    prompt = (
+                        f"(a) Give scientific reason why a steel ship floats while an iron nail sinks in water. [{part_a:g}] "
+                        f"(b) Write the relation for liquid pressure and state its SI unit. [{part_b:g}]"
+                    )
+                    expected = "(a) A hollow ship has lower average density than water and displaces its own weight. (b) P = h*d*g, SI unit Pascal (Pa)."
+                    kws_a, kws_b = ["density", "displace", "weight", "float"], ["hdg", "pascal"]
+                else:
+                    prompt = (
+                        f"(a) Why do action and reaction forces never cancel each other? [{part_a:g}] "
+                        f"(b) A 5 kg block experiences 30 N forward force and 10 N friction. Find its acceleration. [{part_b:g}]"
+                    )
+                    expected = "(a) They act on two different bodies. (b) F_net = 30 - 10 = 20 N, a = F_net / m = 20 / 5 = 4 m/s^2."
+                    kws_a, kws_b = ["different", "bodies", "cancel"], ["20", "4", "m/s"]
+
+                results.append(
+                    GeneratedQuestionDTO(
+                        question_type="short_answer",
+                        difficulty=request.difficulty,
+                        prompt=prompt,
+                        topic_name=topic_label,
+                        expected_answer=expected,
+                        explanation=expected,
+                        marking_rubric=[
+                            {"criterion": "Part (a): Concept / Law / Reason", "points": part_a, "keywords": kws_a},
+                            {"criterion": "Part (b): Formula / Steps / Final Value with Units", "points": part_b, "keywords": kws_b},
+                        ],
+                        max_points=pts,
+                        misconception_tag="incomplete_multipart_step",
+                        section_group=sec_group,
+                        pyq_pattern_tag=f"{pattern_tag} · Concept + Numerical",
+                    )
+                )
+            else:
+                if pts >= 7.0:
+                    pa, pb, pc = 2.0, 3.0, round(pts - 5.0, 2)
+                    rubric = [
+                        {"criterion": "Part (a): Formal law / principle statement", "points": pa, "keywords": ["law", "momentum", "force", "energy", "equilibrium"]},
+                        {"criterion": "Part (b): Step-by-step derivation with conditions", "points": pb, "keywords": ["derive", "constant", "rate", "formula"]},
+                        {"criterion": "Part (c): Numerical substitution, answer & SI units", "points": pc, "keywords": ["unit", "si", "answer", "result"]},
+                    ]
+                    if is_chem:
+                        prompt = "(a) State the ideal gas law and define each term with SI units. [2] (b) Derive the relation Kp = Kc(RT)^Δn for a reversible gaseous reaction. [3] (c) Compute the moles of gas in a 22.4 L vessel at STP (273.15 K, 1 atm). [3]"
+                        expected = "(a) PV = nRT with P in Pa/atm, V in m^3/L, n in mol, T in K. (b) Substitute P_i = [i]RT into Kp expression to obtain Kp = Kc(RT)^Δn. (c) n = 1 mol."
+                    elif is_math:
+                        prompt = "(a) State the Fundamental Theorem of Calculus / power rule of integration. [2] (b) Evaluate ∫ (3x^2 + 2x) dx step by step including +C. [3] (c) Find the definite integral of f(x) = x^2 from x = 0 to x = 3. [3]"
+                        expected = "(a) If F'(x)=f(x), ∫_a^b f(x)dx = F(b)-F(a). (b) x^3 + x^2 + C. (c) [x^3/3]_0^3 = 9 sq. units."
+                    else:
+                        prompt = "(a) State Newton's second law of motion in terms of linear momentum. [2] (b) Derive F_net = m*a for a body of constant mass. [3] (c) A 1200 kg microbus accelerates from rest to 15 m/s in 5 s. Find the net force required. [3]"
+                        expected = "(a) Rate of change of linear momentum is directly proportional to net force (F = dp/dt). (b) With p=mv and constant m, F = m(dv/dt) = ma. (c) a = 15/5 = 3 m/s^2; F_net = 1200 × 3 = 3600 N."
+                else:
+                    pa = round(pts * 0.5, 2)
+                    pb = round(pts - pa, 2)
+                    rubric = [
+                        {"criterion": "Part (a): Principle / everyday application", "points": pa, "keywords": ["pascal", "law", "pressure", "transformer", "acid"]},
+                        {"criterion": "Part (b): Numerical steps and SI units", "points": pb, "keywords": ["formula", "unit", "answer"]},
+                    ]
+                    prompt = f"(a) State Pascal's law and mention one practical use in Nepal. [{pa:g}] (b) In a hydraulic press, a force of 50 N acts on area 0.02 m^2. Find the force produced on area 0.4 m^2. [{pb:g}]"
+                    expected = "(a) Pressure applied to an enclosed fluid is transmitted equally; used in hydraulic brakes. (b) F2 = F1 * (A2/A1) = 50 * (0.4/0.02) = 1000 N."
+
+                results.append(
+                    GeneratedQuestionDTO(
+                        question_type="exam_oriented",
+                        difficulty=request.difficulty,
+                        prompt=prompt,
+                        topic_name=topic_label,
+                        expected_answer=expected,
+                        explanation=expected,
+                        marking_rubric=rubric,
+                        max_points=pts,
+                        misconception_tag="missing_derivation_step",
+                        section_group=sec_group,
+                        pyq_pattern_tag=f"{pattern_tag} · State + Derive + Numerical",
+                    )
+                )
+        return results
 
     async def evaluate_descriptive_answer(
         self, request: DescriptiveEvaluationRequest

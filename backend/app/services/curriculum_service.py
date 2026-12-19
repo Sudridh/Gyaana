@@ -4,12 +4,14 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.repositories.curriculum_repository import CurriculumRepository
 from app.schemas.curriculum import (
     ChapterResponse,
     CurriculumDocumentResponse,
+    DocumentChunksResponse,
     GradeResponse,
+    KnowledgeChunkPreviewResponse,
     SubjectResponse,
     TopicResponse,
 )
@@ -57,3 +59,26 @@ class CurriculumService:
     ) -> list[CurriculumDocumentResponse]:
         docs = await self.repo.list_documents(grade_id=grade_id, subject_id=subject_id)
         return [CurriculumDocumentResponse.model_validate(d) for d in docs]
+
+    async def get_document_chunks(
+        self,
+        document_id: uuid.UUID,
+        *,
+        limit: int = 30,
+    ) -> DocumentChunksResponse:
+        doc = await self.repo.get_document_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Document not found.")
+        chunks = await self.repo.list_document_chunks(document_id, limit=limit)
+        return DocumentChunksResponse(
+            document=CurriculumDocumentResponse.model_validate(doc),
+            chunks=[KnowledgeChunkPreviewResponse.model_validate(c) for c in chunks],
+        )
+
+    async def delete_document(self, document_id: uuid.UUID) -> None:
+        doc = await self.repo.get_document_by_id(document_id, include_chunks=True)
+        if doc is None:
+            raise NotFoundError("Document not found.")
+        if doc.source_type != "uploaded_study_note":
+            raise ForbiddenError("Built-in NEB curriculum study notes cannot be deleted.")
+        await self.repo.delete_document(doc)

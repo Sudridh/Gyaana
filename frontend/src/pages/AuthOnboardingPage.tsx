@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { GraduationCap, Loader2, Sparkles, BookOpen, Languages, Target } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Loader2, Sparkles, BookOpen, Languages, Target } from "lucide-react";
 import { curriculumApi } from "../api/client";
 import {
   LANGUAGE_OPTIONS,
@@ -9,6 +10,7 @@ import {
   type Subject,
 } from "../api/types";
 import { AppearanceMenu } from "../components/AppearanceMenu";
+import { GyaanaGuruLogo, HandDrawnUnderline } from "../components/GyaanaIcons";
 import { useAuth } from "../context/AuthContext";
 
 export function AuthOnboardingPage() {
@@ -149,53 +151,67 @@ export function AuthOnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
-      {/* Left academic overview panel */}
-      <div className="hidden lg:flex lg:w-[44%] bg-primary text-on-primary p-12 flex-col justify-between">
-        <div>
-          <div className="inline-flex items-center gap-2.5 mb-12">
-            <div className="flex h-10 w-10 items-center justify-center rounded-DEFAULT bg-on-primary/15">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-xl font-bold tracking-tight">Gyaana</div>
-              <div className="text-xs text-primary-container">
-                NEB AI Learning Platform
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-background gyaana-hero-glow flex flex-col lg:flex-row">
+      {/* Left editorial overview panel */}
+      <div className="hidden lg:flex lg:w-[46%] relative overflow-hidden p-12 xl:p-16 flex-col justify-between border-r border-outline-variant/60 bg-surface/40 backdrop-blur-sm">
+        <div className="pointer-events-none absolute -top-24 -left-20 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-10 -right-16 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
 
-          <h1 className="text-4xl font-bold tracking-tight leading-tight mb-4">
-            Understand the <span className="text-accent-container">why</span>, not just the final answer.
+        <div className="relative">
+          <Link to="/" className="inline-flex items-center mb-14">
+            <GyaanaGuruLogo className="w-11 h-11" showWordmark />
+          </Link>
+
+          <h1 className="font-display text-4xl xl:text-5xl font-extrabold tracking-tight leading-[1.12] text-on-surface mb-5">
+            Understand the{" "}
+            <span className="relative inline-block text-primary">
+              why
+              <HandDrawnUnderline className="absolute -bottom-1.5 left-0 text-accent/90" />
+            </span>
+            ,
+            <br />
+            not just the final answer.
           </h1>
-          <p className="text-base text-primary-container leading-relaxed max-w-md mb-10">
+          <p className="font-editorial text-lg text-on-surface-variant leading-relaxed max-w-md mb-10">
             An adaptive bilingual study companion for Nepali students preparing for SEE and NEB Grade 11–12 examinations.
           </p>
 
           <div className="space-y-4 max-w-md">
-            <div className="flex items-start gap-3">
-              <BookOpen className="w-5 h-5 text-accent-container shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3.5 rounded-2xl border border-outline-variant/70 bg-surface/80 p-4 shadow-sm">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-subtle text-accent border border-accent/20">
+                <BookOpen className="w-5 h-5" />
+              </div>
               <div>
-                <div className="text-sm font-semibold">Learn Mode &amp; Solve Mode</div>
-                <div className="text-xs text-primary-container/90">
+                <div className="font-display text-sm font-bold text-on-surface">
+                  Learn Mode &amp; Solve Mode
+                </div>
+                <div className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                   Switch between patient Socratic hints and complete step-by-step derivations.
                 </div>
               </div>
             </div>
-            <div className="flex items-start gap-3">
-              <Languages className="w-5 h-5 text-accent-container shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3.5 rounded-2xl border border-outline-variant/70 bg-surface/80 p-4 shadow-sm">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary border border-primary/15">
+                <Languages className="w-5 h-5" />
+              </div>
               <div>
-                <div className="text-sm font-semibold">English, नेपाली &amp; Mixed Support</div>
-                <div className="text-xs text-primary-container/90">
+                <div className="font-display text-sm font-bold text-on-surface">
+                  English, नेपाली &amp; Mixed Support
+                </div>
+                <div className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                   Explanations preserve formulas, SI units, and Devanagari clarity.
                 </div>
               </div>
             </div>
-            <div className="flex items-start gap-3">
-              <Target className="w-5 h-5 text-accent-container shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3.5 rounded-2xl border border-outline-variant/70 bg-surface/80 p-4 shadow-sm">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-container/70 text-on-warning-container border border-warning/25">
+                <Target className="w-5 h-5" />
+              </div>
               <div>
-                <div className="text-sm font-semibold">Weakness Detection &amp; Practice</div>
-                <div className="text-xs text-primary-container/90">
+                <div className="font-display text-sm font-bold text-on-surface">
+                  Weakness Detection &amp; Practice
+                </div>
+                <div className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                   Adaptive quizzes pinpoint conceptual gaps and prerequisite topics.
                 </div>
               </div>
@@ -203,7 +219,12 @@ export function AuthOnboardingPage() {
           </div>
         </div>
 
-        <div className="text-xs text-primary-container/80">
+        <div className="relative inline-flex items-center gap-2 self-start rounded-full border border-outline-variant/80 bg-surface/85 px-3.5 py-1.5 text-xs font-medium text-on-surface-variant shadow-sm">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              health?.ai_provider === "gemini" ? "bg-success animate-pulse" : "bg-warning"
+            }`}
+          />
           {health
             ? `Backend online · ${health.ai_provider === "gemini" ? "Google Gemini" : "Offline Mock AI"} · v${health.version}`
             : "Connecting to Gyaana backend..."}
@@ -212,42 +233,48 @@ export function AuthOnboardingPage() {
 
       {/* Right form panel */}
       <div className="relative flex-1 flex items-center justify-center p-6 sm:p-10">
+        {!needsOnboarding && (
+          <Link
+            to="/"
+            className="absolute top-5 left-5 inline-flex items-center gap-1.5 rounded-full border border-outline-variant/80 bg-surface/90 px-3.5 py-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary shadow-sm transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to overview
+          </Link>
+        )}
         <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
           <AppearanceMenu />
         </div>
-        <div className="w-full max-w-md">
-          <div className="flex lg:hidden items-center gap-2.5 mb-8">
-            <div className="flex h-9 w-9 items-center justify-center rounded-DEFAULT bg-primary text-on-primary">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div className="text-lg font-bold text-on-surface">Gyaana</div>
+        <div className="w-full max-w-md pt-10 lg:pt-0">
+          <div className="flex lg:hidden items-center justify-center mb-8">
+            <GyaanaGuruLogo className="w-10 h-10" showWordmark />
           </div>
 
           {backendError && (
-            <div className="mb-4 rounded-md border border-error/30 bg-error-container text-on-error-container px-4 py-3 text-sm">
-              <div className="font-semibold mb-0.5">Backend connection issue</div>
+            <div className="mb-4 rounded-2xl border border-error/30 bg-error-container text-on-error-container px-4 py-3 text-sm">
+              <div className="font-bold mb-0.5">Backend connection issue</div>
               <div className="text-xs">{backendError}</div>
             </div>
           )}
 
           {error && (
-            <div className="mb-4 rounded-md border border-error/30 bg-error-container text-on-error-container px-4 py-2.5 text-sm">
+            <div className="mb-4 rounded-2xl border border-error/30 bg-error-container text-on-error-container px-4 py-2.5 text-sm">
               {error}
             </div>
           )}
 
           {needsOnboarding ? (
-            <div className="rounded-lg bg-surface border border-outline-variant p-6 sm:p-8 shadow-subtle">
-              <h2 className="text-xl font-semibold text-on-surface mb-1">
+            <div className="rounded-3xl bg-surface/95 border border-outline-variant/85 p-7 sm:p-8 shadow-md">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-on-surface mb-1">
                 Complete your study profile
               </h2>
-              <p className="text-sm text-on-surface-variant mb-6">
+              <p className="font-editorial text-sm text-on-surface-variant mb-6">
                 Gyaana uses your NEB grade, stream, and language to personalize every explanation.
               </p>
 
               <form onSubmit={handleOnboardingSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1">
+                  <label className="block text-xs font-bold text-on-surface mb-1.5">
                     Display name
                   </label>
                   <input
@@ -255,19 +282,19 @@ export function AuthOnboardingPage() {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="e.g., Aarav Shrestha"
-                    className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                    className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-4 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-on-surface mb-1">
+                    <label className="block text-xs font-bold text-on-surface mb-1.5">
                       Grade
                     </label>
                     <select
                       value={gradeId}
                       onChange={(e) => setGradeId(e.target.value)}
-                      className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                      className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-3.5 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                     >
                       {grades.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -277,13 +304,13 @@ export function AuthOnboardingPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-on-surface mb-1">
+                    <label className="block text-xs font-bold text-on-surface mb-1.5">
                       Stream
                     </label>
                     <select
                       value={stream}
                       onChange={(e) => setStream(e.target.value as AcademicStream)}
-                      className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm capitalize focus:border-secondary focus:ring-secondary"
+                      className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-3.5 py-2.5 text-sm capitalize focus:border-secondary focus:ring-secondary"
                     >
                       {(activeGrade?.available_streams ?? ["science"]).map((s) => (
                         <option key={s} value={s} className="capitalize">
@@ -296,13 +323,13 @@ export function AuthOnboardingPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-on-surface mb-1">
+                    <label className="block text-xs font-bold text-on-surface mb-1.5">
                       Language
                     </label>
                     <select
                       value={language}
                       onChange={(e) => setLanguage(e.target.value as PreferredLanguage)}
-                      className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                      className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-3.5 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                     >
                       {LANGUAGE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -312,13 +339,13 @@ export function AuthOnboardingPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-on-surface mb-1">
+                    <label className="block text-xs font-bold text-on-surface mb-1.5">
                       Learning level
                     </label>
                     <select
                       value={level}
                       onChange={(e) => setLevel(e.target.value as LearningLevel)}
-                      className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                      className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-3.5 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                     >
                       <option value="beginner">Beginner</option>
                       <option value="intermediate">Intermediate</option>
@@ -328,7 +355,7 @@ export function AuthOnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1.5">
+                  <label className="block text-xs font-bold text-on-surface mb-1.5">
                     Subjects
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -339,9 +366,9 @@ export function AuthOnboardingPage() {
                           key={s.id}
                           type="button"
                           onClick={() => toggleSubject(s.id)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                             active
-                              ? "bg-primary text-on-primary border-primary"
+                              ? "bg-primary text-on-primary border-primary shadow-sm"
                               : "bg-surface text-on-surface border-outline-variant hover:bg-surface-container"
                           }`}
                         >
@@ -353,20 +380,20 @@ export function AuthOnboardingPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1">
+                  <label className="block text-xs font-bold text-on-surface mb-1.5">
                     Academic goal
                   </label>
                   <input
                     value={goals}
                     onChange={(e) => setGoals(e.target.value)}
-                    className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                    className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-4 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-DEFAULT bg-primary text-on-primary px-4 py-2.5 text-sm font-semibold hover:bg-secondary disabled:opacity-60 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3 text-sm font-bold hover:bg-secondary disabled:opacity-60 shadow-sm transition-all cursor-pointer"
                 >
                   {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                   Start studying
@@ -374,30 +401,30 @@ export function AuthOnboardingPage() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="w-full text-xs text-on-surface-variant hover:text-on-surface py-1"
+                  className="w-full text-xs font-medium text-on-surface-variant hover:text-on-surface py-1 cursor-pointer"
                 >
                   Sign out and switch account
                 </button>
               </form>
             </div>
           ) : (
-            <div className="rounded-lg bg-surface border border-outline-variant p-6 sm:p-8 shadow-subtle">
-              <h2 className="text-xl font-semibold text-on-surface mb-1">
+            <div className="rounded-3xl bg-surface/95 border border-outline-variant/85 p-7 sm:p-8 shadow-md">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-on-surface mb-1">
                 {tab === "login" ? "Welcome back" : "Create your Gyaana account"}
               </h2>
-              <p className="text-sm text-on-surface-variant mb-5">
+              <p className="font-editorial text-sm text-on-surface-variant mb-5">
                 {tab === "login"
                   ? "Sign in to continue your NEB study sessions and progress."
                   : "Start personalized tutoring, adaptive quizzes, and weakness tracking."}
               </p>
 
               {/* One-click hackathon demos */}
-              <div className="space-y-2 mb-5">
+              <div className="space-y-2.5 mb-5">
                 <button
                   type="button"
                   disabled={busy || Boolean(backendError)}
                   onClick={() => void handleDemo(true)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-DEFAULT border border-accent/40 bg-accent-subtle text-on-accent-container px-4 py-2.5 text-sm font-semibold hover:bg-accent-container/60 disabled:opacity-60 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-accent/40 bg-accent-subtle text-on-accent-container px-5 py-3 text-sm font-bold hover:bg-accent-container/60 disabled:opacity-60 shadow-sm transition-all cursor-pointer"
                 >
                   {busy ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -410,28 +437,30 @@ export function AuthOnboardingPage() {
                   type="button"
                   disabled={busy || Boolean(backendError)}
                   onClick={() => void handleDemo(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low text-on-surface-variant px-4 py-2 text-xs font-medium hover:text-on-surface hover:bg-surface-container disabled:opacity-60 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant px-4 py-2.5 text-xs font-semibold hover:text-on-surface hover:bg-surface-container disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   Start Fresh Grade 11 Demo (0 quizzes)
                 </button>
               </div>
 
               <div className="relative flex items-center mb-5">
-                <div className="flex-grow border-t border-outline-variant" />
-                <span className="mx-3 text-xs text-on-surface-variant">or use email</span>
-                <div className="flex-grow border-t border-outline-variant" />
+                <div className="flex-grow border-t border-outline-variant/80" />
+                <span className="mx-3 text-xs font-medium text-on-surface-variant">
+                  or use email
+                </span>
+                <div className="flex-grow border-t border-outline-variant/80" />
               </div>
 
-              <div className="grid grid-cols-2 rounded-DEFAULT bg-surface-container p-1 mb-5">
+              <div className="grid grid-cols-2 rounded-full bg-surface-container p-1 border border-outline-variant/70 mb-5">
                 <button
                   type="button"
                   onClick={() => {
                     setTab("login");
                     setError(null);
                   }}
-                  className={`rounded-sm py-1.5 text-sm font-medium transition-colors ${
+                  className={`rounded-full py-1.5 text-sm font-bold transition-all cursor-pointer ${
                     tab === "login"
-                      ? "bg-surface text-on-surface shadow-subtle"
+                      ? "bg-surface text-on-surface shadow-sm"
                       : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
@@ -443,9 +472,9 @@ export function AuthOnboardingPage() {
                     setTab("register");
                     setError(null);
                   }}
-                  className={`rounded-sm py-1.5 text-sm font-medium transition-colors ${
+                  className={`rounded-full py-1.5 text-sm font-bold transition-all cursor-pointer ${
                     tab === "register"
-                      ? "bg-surface text-on-surface shadow-subtle"
+                      ? "bg-surface text-on-surface shadow-sm"
                       : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
@@ -456,20 +485,20 @@ export function AuthOnboardingPage() {
               <form onSubmit={handleAuthSubmit} className="space-y-4">
                 {tab === "register" && (
                   <div>
-                    <label className="block text-sm font-medium text-on-surface mb-1">
+                    <label className="block text-xs font-bold text-on-surface mb-1.5">
                       Full name
                     </label>
                     <input
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Sita Gurung"
-                      className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                      className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-4 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1">
+                  <label className="block text-xs font-bold text-on-surface mb-1.5">
                     Email address
                   </label>
                   <input
@@ -478,12 +507,12 @@ export function AuthOnboardingPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@gyaana.edu.np"
-                    className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                    className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-4 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-on-surface mb-1">
+                  <label className="block text-xs font-bold text-on-surface mb-1.5">
                     Password
                   </label>
                   <input
@@ -493,14 +522,14 @@ export function AuthOnboardingPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={tab === "register" ? "At least 8 characters" : "Enter password"}
-                    className="w-full rounded-DEFAULT border border-outline-variant bg-surface px-3 py-2 text-sm focus:border-secondary focus:ring-secondary"
+                    className="w-full rounded-2xl border border-outline-variant bg-surface-container-low/70 px-4 py-2.5 text-sm focus:border-secondary focus:ring-secondary"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-DEFAULT bg-primary text-on-primary px-4 py-2.5 text-sm font-semibold hover:bg-secondary disabled:opacity-60 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3 text-sm font-bold hover:bg-secondary disabled:opacity-60 shadow-sm transition-all cursor-pointer"
                 >
                   {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                   {tab === "login" ? "Sign in" : "Create account"}

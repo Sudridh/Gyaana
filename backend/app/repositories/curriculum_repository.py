@@ -13,7 +13,7 @@ from app.db.models.curriculum import (
     Subject,
     Topic,
 )
-from app.db.models.knowledge import CurriculumDocument
+from app.db.models.knowledge import CurriculumDocument, KnowledgeChunk
 
 
 class CurriculumRepository:
@@ -132,3 +132,34 @@ class CurriculumRepository:
             stmt = stmt.where(CurriculumDocument.subject_id == subject_id)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def get_document_by_id(
+        self,
+        document_id: uuid.UUID,
+        *,
+        include_chunks: bool = False,
+    ) -> CurriculumDocument | None:
+        stmt = select(CurriculumDocument).where(CurriculumDocument.id == document_id)
+        if include_chunks:
+            stmt = stmt.options(selectinload(CurriculumDocument.chunks))
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def list_document_chunks(
+        self,
+        document_id: uuid.UUID,
+        *,
+        limit: int = 30,
+    ) -> list[KnowledgeChunk]:
+        stmt = (
+            select(KnowledgeChunk)
+            .where(KnowledgeChunk.document_id == document_id)
+            .order_by(KnowledgeChunk.chunk_index.asc())
+            .limit(limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def delete_document(self, document: CurriculumDocument) -> None:
+        await self.session.delete(document)
+        await self.session.commit()

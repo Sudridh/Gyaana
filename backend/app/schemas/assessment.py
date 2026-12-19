@@ -5,7 +5,39 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.curriculum.config import DifficultyLevel, PreferredLanguage, QuestionType
+from app.domain.curriculum.config import (
+    DifficultyLevel,
+    ExamMode,
+    PreferredLanguage,
+    PyqPatternFocus,
+    QuestionType,
+)
+
+
+class ExamSectionSpecResponse(BaseModel):
+    group_code: str
+    group_label: str
+    title: str
+    question_count: int
+    marks_per_question: float
+    section_total_marks: float
+    question_type: str
+    pattern_guidance: str
+
+
+class ExamBlueprintResponse(BaseModel):
+    mode: str
+    name: str
+    short_label: str
+    badge: str
+    description: str
+    target_grades: str
+    duration_minutes: int
+    full_marks: float
+    pass_marks: float
+    pass_percentage: float
+    total_questions: int
+    sections: list[ExamSectionSpecResponse]
 
 
 class AssessmentGenerateRequest(BaseModel):
@@ -19,6 +51,8 @@ class AssessmentGenerateRequest(BaseModel):
     )
     language: PreferredLanguage | None = None
     title: str | None = Field(default=None, max_length=200)
+    exam_mode: ExamMode = ExamMode.PRACTICE
+    pyq_pattern_focus: PyqPatternFocus = PyqPatternFocus.MIXED
 
 
 class AnswerOptionResponse(BaseModel):
@@ -43,6 +77,8 @@ class QuestionPublicResponse(BaseModel):
     given_values: dict | None = None
     expected_unit: str | None = None
     max_points: float
+    section_group: str | None = None
+    pyq_pattern_tag: str | None = None
     options: list[AnswerOptionResponse] = Field(default_factory=list)
 
 
@@ -51,6 +87,7 @@ class QuestionReviewedResponse(QuestionPublicResponse):
 
     expected_answer: str
     explanation: str
+    marking_rubric: list[dict] | None = None
     submitted_answer: str | None = None
     is_correct: bool | None = None
     score_awarded: float | None = None
@@ -89,6 +126,10 @@ class AssessmentResultResponse(BaseModel):
     total_questions: int
     topic_breakdown: list[BreakdownEntry]
     difficulty_breakdown: list[BreakdownEntry]
+    section_breakdown: list[BreakdownEntry] = Field(default_factory=list)
+    neb_grade: str | None = None
+    neb_gpa: float | None = None
+    neb_grade_label: str | None = None
     summary_feedback: str
     created_at: datetime
 
@@ -105,6 +146,8 @@ class AssessmentResponse(BaseModel):
     question_count: int
     provider_mode: str
     curriculum_grounded: bool
+    exam_mode: str = "practice"
+    time_limit_minutes: int | None = None
     created_at: datetime
     submitted_at: datetime | None = None
     questions: list[QuestionPublicResponse | QuestionReviewedResponse] = Field(default_factory=list)
@@ -120,6 +163,8 @@ class AssessmentHistoryItem(BaseModel):
     difficulty: str
     status: str
     question_count: int
+    exam_mode: str = "practice"
+    time_limit_minutes: int | None = None
     percentage: float | None = None
     total_score: float | None = None
     max_score: float | None = None

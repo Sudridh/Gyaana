@@ -56,6 +56,12 @@ class Message(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     curriculum_grounded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     provider_mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
     citations_json: Mapped[list[dict]] = mapped_column(JSON, default=list, nullable=False)
+    visual_references_json: Mapped[list[dict]] = mapped_column(
+        JSON, default=list, server_default="[]", nullable=False
+    )
+    web_sources_json: Mapped[list[dict]] = mapped_column(
+        JSON, default=list, server_default="[]", nullable=False
+    )
     has_image: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     image_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 

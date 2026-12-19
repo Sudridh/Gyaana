@@ -93,3 +93,85 @@ async def test_assessment_generate_submit_guards_and_analytics(
     done = await client.post(f"/api/v1/recommendations/{first_rec_id}/complete", headers=headers)
     assert done.status_code == 200
     assert done.json()["status"] == "completed"
+
+
+async def test_neb_exam_blueprints_and_old_is_gold_simulation(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    # Blueprints discovery endpoint must NOT be shadowed by /{assessment_id}.
+    bp_resp = await client.get("/api/v1/assessments/blueprints")
+    assert bp_resp.status_code == 200, bp_resp.text
+    blueprints = bp_resp.json()
+    assert len(blueprints) == 3
+    modes = {b["mode"] for b in blueprints}
+    assert {"old_is_gold_sprint", "neb_mini_board", "see_model_set"} == modes
+
+    headers, _ = await register_and_create_student(client, curriculum_refs)
+    phy_id = str(curriculum_refs["physics"].id)
+
+    # Generate Old is Gold High-Yield Drill (20 marks, 20 min, 5 Qs across Groups A/B/C).
+    gen = await client.post(
+        "/api/v1/assessments/generate",
+        headers=headers,
+        json={
+            "subject_id": phy_id,
+            "difficulty": "medium",
+            "exam_mode": "old_is_gold_sprint",
+            "pyq_pattern_focus": "derivations_and_laws",
+        },
+    )
+    assert gen.status_code == 201, gen.text
+    exam = gen.json()
+    assert exam["exam_mode"] == "old_is_gold_sprint"
+    assert exam["time_limit_minutes"] == 20
+    assert len(exam["questions"]) == 5
+    assert sum(q["max_points"] for q in exam["questions"]) == 20.0
+    assert {q["section_group"] for q in exam["questions"]} == {"Group A", "Group B", "Group C"}
+
+    answers = []
+    for q in exam["questions"]:
+        if q["question_type"] == "mcq":
+            answers.append({"question_id": q["id"], "answer": "A"})
+        else:
+            answers.append(
+                {
+                    "question_id": q["id"],
+                    "answer": (
+                        "Newton's law relates momentum rate change to net force. "
+                        "Action and reaction act on different bodies, so F_net = ma, "
+                        "giving 20 N, 4 m/s^2, and SI units clearly derived."
+                    ),
+                }
+            )
+
+    sub = await client.post(
+        f"/api/v1/assessments/{exam['id']}/submit",
+        headers=headers,
+        json={"answers": answers},
+    )
+    assert sub.status_code == 200, sub.text
+    graded = sub.json()
+    assert graded["result"]["neb_grade"] in {"A+", "A", "B+", "B", "C+", "C", "D", "NG"}
+    assert graded["result"]["neb_gpa"] is not None
+    sec_names = [s["name"] for s in graded["result"]["section_breakdown"]]
+    assert sec_names == ["Group A", "Group B", "Group C"]
+    assert any(q["marking_rubric"] for q in graded["questions"])
+
+
+async def test_chemistry_and_see_science_curriculum_seeded(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    topics = curriculum_refs["topics"]
+    assert "stoichiometry-mole-concept" in topics
+    assert "chemical-bonding" in topics
+    assert "see-pressure-archimedes" in topics
+    assert "see-electricity-magnetism" in topics
+
+    # Confirm Grade 10 SEE Science subjects & topics are retrievable over API.
+    grades = (await client.get("/api/v1/curriculum/grades")).json()
+    g10 = next(g for g in grades if g["grade_number"] == 10)
+    subjs = (await client.get(f"/api/v1/curriculum/subjects?grade_id={g10['id']}")).json()
+    sci10 = next(s for s in subjs if s["code"] == "SCI-10")
+    api_topics = (await client.get(f"/api/v1/curriculum/topics?subject_id={sci10['id']}")).json()
+    assert len(api_topics) == 4
+

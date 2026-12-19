@@ -141,6 +141,61 @@ async def test_curriculum_pdf_upload_and_idempotency(
     assert dup_resp.json()["skipped_duplicate"] is True
     assert dup_resp.json()["chunks_created"] == 0
 
+    doc_id = payload["document"]["id"]
+
+    # Preview extracted chunks with real page numbers.
+    chunks_resp = await client.get(f"/api/v1/curriculum/documents/{doc_id}/chunks")
+    assert chunks_resp.status_code == 200, chunks_resp.text
+    chunks_payload = chunks_resp.json()
+    assert chunks_payload["document"]["id"] == doc_id
+    assert len(chunks_payload["chunks"]) == 2
+    assert chunks_payload["chunks"][0]["page_number"] == 1
+    assert "Torque" in chunks_payload["chunks"][0]["content"]
+    assert chunks_payload["chunks"][1]["page_number"] == 2
+    assert "angular momentum" in chunks_payload["chunks"][1]["content"]
+
+    # Built-in NEB curriculum study notes cannot be deleted.
+    seed_resp = await client.post(
+        "/api/v1/curriculum/documents/upload",
+        headers=headers,
+        files={"file": ("neb_seed.md", b"# NEB Physics Seed\nForce equals mass times acceleration.", "text/markdown")},
+        data={
+            "title": "NEB Seed Note",
+            "subject_id": phy_id,
+            "source_type": "open_study_note",
+        },
+    )
+    assert seed_resp.status_code == 201, seed_resp.text
+    seed_doc_id = seed_resp.json()["document"]["id"]
+    forbid_resp = await client.delete(
+        f"/api/v1/curriculum/documents/{seed_doc_id}",
+        headers=headers,
+    )
+    assert forbid_resp.status_code == 403, forbid_resp.text
+
+    # Deleting an uploaded note removes it and its chunks, allowing re-upload.
+    del_resp = await client.delete(
+        f"/api/v1/curriculum/documents/{doc_id}",
+        headers=headers,
+    )
+    assert del_resp.status_code == 204, del_resp.text
+
+    docs_after = (await client.get("/api/v1/curriculum/documents")).json()
+    assert all(d["id"] != doc_id for d in docs_after)
+
+    missing_chunks = await client.get(f"/api/v1/curriculum/documents/{doc_id}/chunks")
+    assert missing_chunks.status_code == 404
+
+    reupload_resp = await client.post(
+        "/api/v1/curriculum/documents/upload",
+        headers=headers,
+        files={"file": ("rotational_notes.pdf", pdf_bytes, "application/pdf")},
+        data={"title": "Rotational Dynamics Quick Notes", "subject_id": phy_id},
+    )
+    assert reupload_resp.status_code == 201, reupload_resp.text
+    assert reupload_resp.json()["skipped_duplicate"] is False
+    assert reupload_resp.json()["chunks_created"] == 2
+
     # Unsupported extension rejected cleanly with 400.
     bad_resp = await client.post(
         "/api/v1/curriculum/documents/upload",

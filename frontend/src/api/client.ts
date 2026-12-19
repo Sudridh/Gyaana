@@ -9,9 +9,12 @@ import type {
   ConversationDetail,
   ConversationSummary,
   CurriculumDocument,
+  DocumentChunksResponse,
   DocumentUploadResponse,
+  ExamBlueprint,
   Grade,
   HealthResponse,
+  ImageTaskType,
   PreferredLanguage,
   ProgressOverview,
   Recommendation,
@@ -138,6 +141,10 @@ async function request<T>(
     throw new ApiError(response.status, `Request failed (${response.status}).`);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -183,6 +190,15 @@ export const curriculumApi = {
   documents: (params?: { grade_id?: string; subject_id?: string }) =>
     request<CurriculumDocument[]>(`/api/v1/curriculum/documents${buildQuery(params)}`, {
       token: null,
+    }),
+  documentChunks: (documentId: string, limit?: number) =>
+    request<DocumentChunksResponse>(
+      `/api/v1/curriculum/documents/${documentId}/chunks${buildQuery({ limit })}`,
+      { token: null },
+    ),
+  deleteDocument: (documentId: string) =>
+    request<void>(`/api/v1/curriculum/documents/${documentId}`, {
+      method: "DELETE",
     }),
   uploadDocument: (payload: {
     file: File;
@@ -237,6 +253,8 @@ export const tutorApi = {
     subject_id?: string | null;
     topic_id?: string | null;
     conversation_id?: string | null;
+    task_type?: ImageTaskType;
+    max_marks?: number;
   }) => {
     const form = new FormData();
     form.append("image", payload.image);
@@ -246,6 +264,8 @@ export const tutorApi = {
     if (payload.subject_id) form.append("subject_id", payload.subject_id);
     if (payload.topic_id) form.append("topic_id", payload.topic_id);
     if (payload.conversation_id) form.append("conversation_id", payload.conversation_id);
+    if (payload.task_type) form.append("task_type", payload.task_type);
+    if (payload.max_marks !== undefined) form.append("max_marks", String(payload.max_marks));
     return request<TutorImageResponse>("/api/v1/tutor/image", {
       method: "POST",
       body: form,
@@ -258,6 +278,8 @@ export const tutorApi = {
 };
 
 export const assessmentsApi = {
+  blueprints: () =>
+    request<ExamBlueprint[]>("/api/v1/assessments/blueprints", { token: null }),
   generate: (payload: AssessmentGenerateRequest) =>
     request<AssessmentResponse>("/api/v1/assessments/generate", {
       method: "POST",

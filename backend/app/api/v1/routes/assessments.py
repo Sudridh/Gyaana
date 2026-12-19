@@ -15,10 +15,20 @@ from app.schemas.assessment import (
     AssessmentHistoryItem,
     AssessmentResponse,
     AssessmentSubmitRequest,
+    ExamBlueprintResponse,
 )
-from app.services.assessment_service import AssessmentService
+from app.services.assessment_service import AssessmentService, get_exam_blueprints_payload
 
 router = APIRouter(prefix="/assessments", tags=["Assessments"])
+
+
+@router.get(
+    "/blueprints",
+    response_model=list[ExamBlueprintResponse],
+    summary="List NEB, SEE, and Old is Gold exam simulation blueprints",
+)
+async def list_blueprints() -> list[ExamBlueprintResponse]:
+    return get_exam_blueprints_payload()
 
 
 @router.post(

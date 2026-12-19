@@ -86,6 +86,8 @@ class ConversationRepository:
         curriculum_grounded: bool = False,
         provider_mode: str | None = None,
         citations_json: list[dict] | None = None,
+        visual_references_json: list[dict] | None = None,
+        web_sources_json: list[dict] | None = None,
         has_image: bool = False,
         image_metadata: dict | None = None,
     ) -> Message:
@@ -98,6 +100,8 @@ class ConversationRepository:
             curriculum_grounded=curriculum_grounded,
             provider_mode=provider_mode,
             citations_json=citations_json or [],
+            visual_references_json=visual_references_json or [],
+            web_sources_json=web_sources_json or [],
             has_image=has_image,
             image_metadata=image_metadata,
         )

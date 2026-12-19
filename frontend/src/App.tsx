@@ -6,9 +6,10 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { AuthOnboardingPage } from "./pages/AuthOnboardingPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { LandingPage } from "./pages/LandingPage";
 import { PracticeQuizzesPage } from "./pages/PracticeQuizzesPage";
-import { QuizResultsPage } from "./pages/QuizResultsPage";
 import { TutorWorkspacePage } from "./pages/TutorWorkspacePage";
+import { VisualLabPage } from "./pages/VisualLabPage";
 
 function AppRoutes() {
   const { loading, token, student, needsOnboarding } = useAuth();
@@ -22,21 +23,45 @@ function AppRoutes() {
     );
   }
 
-  if (!token || !student || needsOnboarding) {
+  if (needsOnboarding) {
     return <AuthOnboardingPage />;
   }
 
-  return (
-    <AppShell>
+  if (!token || !student) {
+    return (
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/tutor" element={<TutorWorkspacePage />} />
-        <Route path="/quizzes" element={<PracticeQuizzesPage />} />
-        <Route path="/results" element={<QuizResultsPage />} />
-        <Route path="/results/:assessmentId" element={<QuizResultsPage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/auth" element={<AuthOnboardingPage />} />
+        <Route path="/lab" element={<VisualLabPage standalone />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </AppShell>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/welcome" element={<LandingPage />} />
+      <Route
+        path="*"
+        element={
+          <AppShell>
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/tutor" element={<TutorWorkspacePage />} />
+              <Route path="/lab" element={<VisualLabPage />} />
+              <Route path="/quizzes" element={<PracticeQuizzesPage />} />
+              <Route path="/results" element={<DashboardPage scrollToResults />} />
+              <Route
+                path="/results/:assessmentId"
+                element={<DashboardPage scrollToResults />}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppShell>
+        }
+      />
+    </Routes>
   );
 }
 

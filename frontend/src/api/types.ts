@@ -21,6 +21,50 @@ export type QuestionType =
   | "conceptual"
   | "exam_oriented";
 
+export type ExamMode =
+  | "practice"
+  | "old_is_gold_sprint"
+  | "neb_mini_board"
+  | "see_model_set";
+
+export type PyqPatternFocus =
+  | "mixed"
+  | "derivations_and_laws"
+  | "numerical_heavy"
+  | "conceptual_traps";
+
+export interface ExamSectionSpec {
+  group_code: string;
+  group_label: string;
+  title: string;
+  question_count: number;
+  marks_per_question: number;
+  section_total_marks: number;
+  question_type: QuestionType;
+  pattern_guidance: string;
+}
+
+export interface ExamBlueprint {
+  mode: ExamMode;
+  name: string;
+  short_label: string;
+  badge: string;
+  description: string;
+  target_grades: string;
+  duration_minutes: number;
+  full_marks: number;
+  pass_marks: number;
+  pass_percentage: number;
+  total_questions: number;
+  sections: ExamSectionSpec[];
+}
+
+export interface RubricItem {
+  criterion: string;
+  points: number;
+  keywords?: string[];
+}
+
 export type MasteryStatus =
   | "insufficient_data"
   | "weak"
@@ -132,6 +176,20 @@ export interface DocumentUploadResponse {
   provider_mode: string;
 }
 
+export interface KnowledgeChunkPreview {
+  id: string;
+  chunk_index: number;
+  section_title: string | null;
+  page_number: number | null;
+  content: string;
+  token_count: number;
+}
+
+export interface DocumentChunksResponse {
+  document: CurriculumDocument;
+  chunks: KnowledgeChunkPreview[];
+}
+
 export interface StudentSubjectSummary {
   id: string;
   code: string;
@@ -187,6 +245,21 @@ export interface Citation {
   similarity: number;
 }
 
+export interface VisualReference {
+  title: string;
+  image_url: string;
+  page_url: string;
+  caption: string;
+  source_name: string;
+}
+
+export interface WebSource {
+  title: string;
+  url: string;
+  snippet: string;
+  domain: string;
+}
+
 export interface TutorChatRequest {
   message: string;
   mode: TutoringMode;
@@ -211,13 +284,37 @@ export interface TutorChatResponse {
   curriculum_grounded: boolean;
   grounding_note: string;
   sources: Citation[];
+  visual_references?: VisualReference[];
+  web_sources?: WebSource[];
   provider_mode: string;
   model_name: string;
+}
+
+export type ImageTaskType = "question" | "check_work";
+
+export interface StepMarkItem {
+  step_label: string;
+  awarded: number;
+  max_marks: number;
+  status: "full" | "partial" | "zero" | string;
+  comment: string;
+}
+
+export interface WorkCheckFeedback {
+  student_attempt_summary: string | null;
+  verdict: "correct" | "partially_correct" | "incorrect" | "needs_more_work" | string;
+  score_awarded: number;
+  max_marks: number;
+  first_error_line: string | null;
+  error_type: string | null;
+  step_marks: StepMarkItem[];
+  what_you_did_right: string[];
 }
 
 export interface TutorImageResponse {
   conversation_id: string | null;
   message_id: string | null;
+  task_type?: ImageTaskType;
   image_readable: boolean;
   clarity_issue: string | null;
   extracted_question: string | null;
@@ -229,9 +326,12 @@ export interface TutorImageResponse {
   guiding_question: string | null;
   hints: string[];
   common_mistakes: string[];
+  work_check?: WorkCheckFeedback | null;
   curriculum_grounded: boolean;
   grounding_note: string;
   sources: Citation[];
+  visual_references?: VisualReference[];
+  web_sources?: WebSource[];
   image_metadata: Record<string, unknown>;
   provider_mode: string;
 }
@@ -245,6 +345,8 @@ export interface ConversationMessage {
   curriculum_grounded: boolean;
   provider_mode: string | null;
   citations_json: Citation[];
+  visual_references_json?: VisualReference[];
+  web_sources_json?: WebSource[];
   has_image: boolean;
   image_metadata: Record<string, unknown> | null;
   created_at: string;
@@ -281,10 +383,13 @@ export interface QuestionItem {
   given_values: Record<string, unknown> | null;
   expected_unit: string | null;
   max_points: number;
+  section_group?: string | null;
+  pyq_pattern_tag?: string | null;
   options: AnswerOption[];
   // Present only after submission
   expected_answer?: string;
   explanation?: string;
+  marking_rubric?: RubricItem[] | null;
   submitted_answer?: string | null;
   is_correct?: boolean | null;
   score_awarded?: number | null;
@@ -311,6 +416,10 @@ export interface AssessmentResult {
   total_questions: number;
   topic_breakdown: BreakdownEntry[];
   difficulty_breakdown: BreakdownEntry[];
+  section_breakdown?: BreakdownEntry[];
+  neb_grade?: string | null;
+  neb_gpa?: number | null;
+  neb_grade_label?: string | null;
   summary_feedback: string;
   created_at: string;
 }
@@ -327,6 +436,8 @@ export interface AssessmentResponse {
   question_count: number;
   provider_mode: string;
   curriculum_grounded: boolean;
+  exam_mode?: ExamMode;
+  time_limit_minutes?: number | null;
   created_at: string;
   submitted_at: string | null;
   questions: QuestionItem[];
@@ -342,6 +453,8 @@ export interface AssessmentGenerateRequest {
   question_types: QuestionType[];
   language?: PreferredLanguage;
   title?: string | null;
+  exam_mode?: ExamMode;
+  pyq_pattern_focus?: PyqPatternFocus;
 }
 
 export interface AssessmentAnswerSubmission {
@@ -359,6 +472,8 @@ export interface AssessmentHistoryItem {
   difficulty: DifficultyLevel;
   status: "generated" | "submitted";
   question_count: number;
+  exam_mode?: ExamMode;
+  time_limit_minutes?: number | null;
   percentage: number | null;
   total_score: number | null;
   max_score: number | null;

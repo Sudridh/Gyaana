@@ -48,6 +48,7 @@ class TutorGenerationResult:
     hints: list[str] = field(default_factory=list)
     possible_misunderstanding: str | None = None
     common_mistakes: list[str] = field(default_factory=list)
+    visual_query: str | None = None
     model_name: str = ""
     provider_mode: ProviderMode = "mock"
 
@@ -59,6 +60,37 @@ class ImageAnalysisResult:
     extracted_question: str | None = None
     detected_subject: str | None = None
     detected_concepts: list[str] = field(default_factory=list)
+    provider_mode: ProviderMode = "mock"
+
+
+@dataclass(frozen=True, slots=True)
+class WorkCheckStepMarkDTO:
+    step_label: str
+    awarded: float
+    max_marks: float
+    status: str
+    comment: str
+
+
+@dataclass(frozen=True, slots=True)
+class WorkCheckResult:
+    is_readable: bool
+    clarity_issue: str | None = None
+    extracted_question: str | None = None
+    student_attempt_summary: str | None = None
+    detected_subject: str | None = None
+    detected_concepts: list[str] = field(default_factory=list)
+    verdict: str = "needs_more_work"
+    score_awarded: float = 0.0
+    max_marks: float = 4.0
+    first_error_line: str | None = None
+    error_type: str | None = None
+    step_marks: list[WorkCheckStepMarkDTO] = field(default_factory=list)
+    what_you_did_right: list[str] = field(default_factory=list)
+    answer: str = ""
+    guiding_question: str | None = None
+    hints: list[str] = field(default_factory=list)
+    common_mistakes: list[str] = field(default_factory=list)
     provider_mode: ProviderMode = "mock"
 
 
@@ -76,6 +108,9 @@ class QuestionGenerationRequest:
     question_count: int
     language: str
     retrieved_chunks: list[RetrievedContextChunk] = field(default_factory=list)
+    exam_mode: str = "practice"
+    pyq_pattern_focus: str = "mixed"
+    section_slots: list[dict] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +133,8 @@ class GeneratedQuestionDTO:
     marking_rubric: list[dict] | None = None
     max_points: float = 1.0
     misconception_tag: str | None = None
+    section_group: str | None = None
+    pyq_pattern_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +182,20 @@ class LLMProvider(ABC):
         student_context: StudentLearningContext,
     ) -> ImageAnalysisResult:
         """Interpret an uploaded question image without hallucinating unreadable text."""
+
+    @abstractmethod
+    async def grade_handwritten_work(
+        self,
+        *,
+        image_bytes: bytes,
+        mime_type: str,
+        user_note: str | None,
+        mode: str,
+        language: str,
+        max_marks: float,
+        student_context: StudentLearningContext,
+    ) -> WorkCheckResult:
+        """Grade a student's handwritten solution attempt with NEB partial step-marking."""
 
     @abstractmethod
     async def generate_questions(
