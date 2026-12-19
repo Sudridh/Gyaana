@@ -272,10 +272,9 @@ export function LandingPage() {
                 </span>
               </h1>
 
-              <p className="font-editorial text-lg sm:text-[1.2rem] leading-relaxed text-on-surface-variant max-w-xl">
-                Socratic Learn Mode, step-by-step Solve Mode, photo question solver,
-                interactive Physics &amp; Calculus visuals, and adaptive quizzes — in
-                English &amp;{" "}
+              <p className="font-editorial text-base sm:text-lg leading-relaxed text-on-surface-variant max-w-lg">
+                Handwritten step-marking, interactive Physics &amp; Calculus labs, and NEB mock
+                exams in English &amp;{" "}
                 <span className="font-devanagari font-medium text-on-surface">
                   नेपाली
                 </span>
@@ -851,8 +850,8 @@ export function LandingPage() {
               </h3>
               <p className="text-sm text-on-surface-variant leading-relaxed">
                 {bentoMode === "learn"
-                  ? "Guides you with intuition, Nepali everyday examples, and progressive hints before revealing the answer."
-                  : "Shows complete formulas, intermediate SI-unit steps, verification checks, and common exam mistakes."}
+                  ? "Guided hints and Nepali analogies before the answer."
+                  : "Clean step-by-step formulas, SI units, and verification."}
               </p>
             </div>
             <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 text-xs font-mono-math text-on-surface">
@@ -877,9 +876,7 @@ export function LandingPage() {
                 Photo, voice &amp; live PDF RAG
               </h3>
               <p className="text-sm text-on-surface-variant leading-relaxed">
-                Snap a textbook problem, speak in English or नेपाली, or upload chapter
-                PDFs directly into Gemini-powered semantic retrieval with honest source
-                citations.
+                Snap rough work for NEB step-marking, speak in EN/नेपाली, or ask your own PDFs.
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
@@ -905,9 +902,7 @@ export function LandingPage() {
                 Deterministic grading &amp; gap mapping
               </h3>
               <p className="text-sm text-on-surface-variant leading-relaxed">
-                MCQs and SI-unit numericals are graded deterministically in Python — never
-                guessed by an LLM. Weak topics automatically trace back to prerequisite
-                chapters.
+                Python-graded quizzes that trace weak scores back to prerequisite chapters.
               </p>
             </div>
             <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between text-xs">

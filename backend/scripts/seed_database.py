@@ -120,7 +120,15 @@ SUBJECTS_DATA = [
         "Physics",
         "science",
         False,
-        "Rotational Dynamics, Thermodynamics, Waves, Electromagnetism.",
+        "Electricity & Magnetism, Modern Physics, Wave & Optics, Rotational Dynamics, Thermodynamics.",
+    ),
+    (
+        12,
+        "CHE-12",
+        "Chemistry",
+        "science",
+        False,
+        "Organic Name Reactions, Physical Chemistry Numericals, Heavy Metals, and Applied Chemistry.",
     ),
     (
         12,
@@ -128,7 +136,23 @@ SUBJECTS_DATA = [
         "Mathematics",
         "science",
         False,
-        "Advanced Algebra, Vectors, Probability, and Calculus.",
+        "Algebra, Calculus, Differential Equations, Conic Sections, Vectors, Probability, and Computational Methods.",
+    ),
+    (
+        12,
+        "BIO-12",
+        "Biology",
+        "science",
+        False,
+        "Botany (Genetics, Plant Physiology, Biotechnology) and Zoology (Human Physiology, Evolution, Applied Biology).",
+    ),
+    (
+        12,
+        "CS-12",
+        "Computer Science",
+        "science",
+        False,
+        "DBMS & Normalization, Data Communication & Networking, Web Tech II (JS/PHP), C Programming, and OOP.",
     ),
 ]
 
@@ -403,6 +427,338 @@ CHAPTERS_DATA = [
                         "SCI10-ABS-1",
                         "Classify substances using the pH scale and write balanced neutralization reactions.",
                         "understand",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # Grade 12 Science — Physics (PHY-12)
+    (
+        12,
+        "PHY-12",
+        1,
+        "Electricity, Magnetism & Modern Physics",
+        "High-yield NEB Grade 12 Physics core units covering 40/75 theory marks.",
+        [
+            (
+                "electromagnetism-circuits",
+                "Electrical Circuits & Electromagnetic Induction",
+                "Kirchhoff's laws, Potentiometer, Biot-Savart law, Ampere's law, Faraday/Lenz laws, and Transformers.",
+                [],
+                [
+                    (
+                        "PHY12-ELM-1",
+                        "Apply Kirchhoff's laws and potentiometer principles to solve DC circuit problems.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "ac-circuits-resonance",
+                "Alternating Currents & LCR Resonance",
+                "RMS values, reactance, impedance phasor diagrams, series LCR resonance, and power factor.",
+                ["electromagnetism-circuits"],
+                [
+                    (
+                        "PHY12-ACR-1",
+                        "Derive impedance and resonant frequency for series LCR circuits with phasor diagrams.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "photoelectric-modern-physics",
+                "Photoelectric Effect, Bohr Model & Semiconductors",
+                "Millikan's oil drop, Einstein's photoelectric equation, Bohr hydrogen spectrum, and PN/Zener diodes.",
+                [],
+                [
+                    (
+                        "PHY12-MOD-1",
+                        "Solve photoelectric numericals in SI units and explain threshold frequency and stopping potential.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "radioactivity-nuclear",
+                "Radioactivity & Nuclear Reactions",
+                "Radioactive decay law, half-life, decay constant, mass defect, and binding energy.",
+                ["photoelectric-modern-physics"],
+                [
+                    (
+                        "PHY12-NUC-1",
+                        "Apply the exponential radioactive decay law and half-life equations to nuclear problems.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        12,
+        "PHY-12",
+        2,
+        "Mechanics, Waves, Optics & Thermodynamics",
+        "Rotational Dynamics, SHM, Wave Optics, and Laws of Thermodynamics.",
+        [
+            (
+                "rotational-dynamics",
+                "Rotational Dynamics",
+                "Moment of inertia, torque, rotational kinetic energy, and conservation of angular momentum.",
+                [],
+                [
+                    (
+                        "PHY12-ROT-1",
+                        "Apply torque and angular momentum conservation to rotating rigid bodies.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "simple-harmonic-motion",
+                "Periodic Motion (SHM) & Fluid Statics",
+                "SHM equations, simple pendulum, spring-mass system, surface tension, viscosity, and Bernoulli's theorem.",
+                ["rotational-dynamics"],
+                [
+                    (
+                        "PHY12-SHM-1",
+                        "Derive the time period of a simple pendulum and analyze SHM energy conservation.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "wave-optics-interference",
+                "Wave Motion, Interference & Diffraction",
+                "Organ pipes, Doppler effect, Young's double slit fringe width, diffraction grating, and Brewster's law.",
+                ["simple-harmonic-motion"],
+                [
+                    (
+                        "PHY12-OPT-1",
+                        "Derive Young's double slit fringe width and solve diffraction grating numericals.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "thermodynamics-laws",
+                "First & Second Laws of Thermodynamics",
+                "Isothermal/adiabatic work, Cp - Cv = R, Carnot heat engine efficiency, and entropy.",
+                [],
+                [
+                    (
+                        "PHY12-THM-1",
+                        "Compute Carnot engine efficiency in Kelvin and derive work done in isothermal/adiabatic processes.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # Grade 12 Science — Chemistry (CHE-12)
+    (
+        12,
+        "CHE-12",
+        1,
+        "Physical, Organic & Inorganic Board Core",
+        "High-yield Grade 12 Chemistry numericals, name reactions, and heavy-metal metallurgy.",
+        [
+            (
+                "volumetric-ionic-equilibrium",
+                "Volumetric Analysis & Ionic Equilibrium",
+                "Normality/molarity titrations, pH/pOH, buffer solutions, solubility product, and common-ion effect.",
+                [],
+                [
+                    (
+                        "CHE12-VOL-1",
+                        "Solve volumetric titration numericals and calculate pH of acids, bases, and buffer solutions.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "chemical-kinetics-electrochem",
+                "Chemical Kinetics, Thermodynamics & Electrochemistry",
+                "Order of reaction, first-order half-life, Hess's law, Gibbs free energy, and Nernst equation.",
+                ["volumetric-ionic-equilibrium"],
+                [
+                    (
+                        "CHE12-KIN-1",
+                        "Calculate first-order rate constants, half-lives, and cell potentials using the Nernst equation.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "organic-name-reactions",
+                "Organic Chemistry: Name Reactions & Distinction Tests",
+                "SN1/SN2 haloalkanes, Victor Meyer test, Reimer-Tiemann, Aldol, Cannizzaro, and Grignard conversions.",
+                [],
+                [
+                    (
+                        "CHE12-ORG-1",
+                        "Predict organic conversion pathways and distinguish functional groups using standard lab tests.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "transition-heavy-metals",
+                "Transition Metals & Heavy Metal Metallurgy",
+                "Properties of d-block elements and extraction of Copper, Iron, Zinc, Mercury, and Silver.",
+                [],
+                [
+                    (
+                        "CHE12-INO-1",
+                        "Write balanced extraction reactions for Copper and Iron and explain transition metal characteristics.",
+                        "understand",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # Grade 12 Science — Mathematics (MATH-12)
+    (
+        12,
+        "MATH-12",
+        1,
+        "Algebra, Calculus & Analytic Geometry",
+        "Core NEB Grade 12 Mathematics covering Algebra, Calculus, Conics, and Vectors.",
+        [
+            (
+                "complex-de-moivre",
+                "Complex Numbers & De Moivre's Theorem",
+                "Polar representation, De Moivre's theorem, nth roots, cube roots of unity, and Binomial theorem.",
+                [],
+                [
+                    (
+                        "MATH12-ALG-1",
+                        "Apply De Moivre's theorem and cube roots of unity to simplify complex algebraic expressions.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "matrices-cramers-rule",
+                "Matrices, Determinants & Cramer's Rule",
+                "Inverse matrix method, row-equivalent transformations, and Cramer's rule for 3-variable systems.",
+                ["complex-de-moivre"],
+                [
+                    (
+                        "MATH12-MAT-1",
+                        "Solve systems of linear equations in three variables using Cramer's rule and matrix inversion.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "integration-methods-12",
+                "Integration Methods & Definite Integrals",
+                "Substitution, integration by parts, partial fractions, and area under curves.",
+                [],
+                [
+                    (
+                        "MATH12-INT-1",
+                        "Evaluate indefinite and definite integrals using substitution, parts, and partial fractions.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "differential-equations-12",
+                "First-Order Differential Equations",
+                "Variable separable, homogeneous, and linear differential equations using integrating factors.",
+                ["integration-methods-12"],
+                [
+                    (
+                        "MATH12-DEQ-1",
+                        "Solve first-order differential equations by separation of variables and integrating factors.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "conic-sections-vectors",
+                "Conic Sections & 3D Vectors",
+                "Standard equations of Parabola, Ellipse, Hyperbola, and scalar/vector triple products.",
+                [],
+                [
+                    (
+                        "MATH12-GEO-1",
+                        "Analyze conic sections and apply dot and cross products to 3D geometric proofs.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # Grade 12 Science — Biology (BIO-12)
+    (
+        12,
+        "BIO-12",
+        1,
+        "Botany & Zoology Board Essentials",
+        "High-yield Grade 12 Human Physiology, Genetics, and Biotechnology.",
+        [
+            (
+                "human-physiology-systems",
+                "Human Physiology & Health",
+                "Circulatory, excretory (nephron), nervous, endocrine, respiratory, and reproductive systems.",
+                [],
+                [
+                    (
+                        "BIO12-ZOO-1",
+                        "Explain human physiological mechanisms with labelled anatomical diagrams.",
+                        "understand",
+                    ),
+                ],
+            ),
+            (
+                "genetics-biotechnology",
+                "Genetics, DNA Replication & Biotechnology",
+                "DNA/RNA structure, Mendel's laws, crossing over, recombinant DNA technology, and PCR.",
+                [],
+                [
+                    (
+                        "BIO12-BOT-1",
+                        "Analyze Mendelian inheritance patterns and describe recombinant DNA steps.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # Grade 12 Science — Computer Science (CS-12)
+    (
+        12,
+        "CS-12",
+        1,
+        "DBMS, Networking & C Programming",
+        "High-yield Grade 12 Computer Science (Com. 428) theory core.",
+        [
+            (
+                "networking-osi-dbms",
+                "Networking (OSI Model) & DBMS Normalization",
+                "OSI 7 layers, network topologies, SQL DDL/DML, and 1NF/2NF/3NF normalization.",
+                [],
+                [
+                    (
+                        "CS12-NET-1",
+                        "Normalize relational schemas to 3NF and explain OSI layer responsibilities.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "c-structures-file-handling",
+                "C Programming: Structures, Pointers & File Handling",
+                "User-defined functions, arrays of structures, pointers, and FILE pointer I/O in C.",
+                [],
+                [
+                    (
+                        "CS12-CPG-1",
+                        "Write error-free C programs using structures and file handling for record management.",
+                        "apply",
                     ),
                 ],
             ),

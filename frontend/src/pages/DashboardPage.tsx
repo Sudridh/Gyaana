@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
   Database,
   HelpCircle,
   Loader2,
@@ -22,6 +23,12 @@ import type {
 import { HandDrawnUnderline } from "../components/GyaanaIcons";
 import { MasteryBadge, PriorityBadge } from "../components/MasteryBadge";
 import { PrerequisiteMasteryMap } from "../components/PrerequisiteMasteryMap";
+import {
+  InfoTip,
+  MetricChip,
+  ProgressRing,
+  SegmentedBar,
+} from "../components/VisualCues";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { QuizResultsSection } from "./QuizResultsPage";
@@ -135,57 +142,55 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
         </div>
       )}
 
-      {/* Clean Editorial Welcome Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface via-surface to-primary-subtle/60 border border-outline-variant/80 p-6 sm:p-8 shadow-sm">
-        <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-12 h-52 w-52 rounded-full bg-primary/10 blur-3xl" />
+      {/* Calm Compact Welcome Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface via-surface to-primary-subtle/50 border border-outline-variant/80 px-6 py-5 sm:px-7 sm:py-6 shadow-sm">
+        <div className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-accent/10 blur-3xl" />
 
-        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-subtle/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>
-                {student?.grade_name} · <span className="capitalize">{student?.stream}</span> · NEB Adaptive Path
-              </span>
-            </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface leading-[1.15]">
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
               {getGreeting()},{" "}
               <span className="relative inline-block text-primary">
                 {firstName}
-                <HandDrawnUnderline className="absolute -bottom-1.5 left-0 text-accent/85" />
+                <HandDrawnUnderline className="absolute -bottom-1 left-0 text-accent/80" />
               </span>
-              !
             </h2>
-            <p className="font-editorial text-base sm:text-lg text-on-surface-variant leading-relaxed max-w-xl">
-              {overview && overview.total_assessments_completed > 0
-                ? recommendations.length > 0
-                  ? `You have ${recommendations.length} personalized study step(s) ready based on your recent quiz performance.`
-                  : "Great momentum! Keep sharpening your concepts with targeted practice and visual labs."
-                : "Jump into the AI Tutor, explore interactive Physics & Math labs, or take an Old is Gold exam simulation."}
-            </p>
+            {student && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface/90 px-3 py-1 text-xs font-semibold text-on-surface-variant capitalize">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                {student.grade_name} · {student.stream}
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               to="/tutor"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-secondary shadow-sm transition-all"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs sm:text-sm font-bold text-on-primary hover:bg-secondary shadow-sm transition-all"
             >
               <MessageSquareText className="w-4 h-4" />
-              Open AI Tutor
+              AI Tutor
+            </Link>
+            <Link
+              to="/roadmap"
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-subtle px-4 py-2 text-xs sm:text-sm font-bold text-primary hover:bg-primary hover:text-on-primary shadow-sm transition-all"
+            >
+              <Compass className="w-4 h-4" />
+              Roadmap
             </Link>
             <Link
               to="/quizzes"
-              className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-5 py-2.5 text-sm font-semibold text-on-surface hover:border-secondary/60 hover:bg-surface-container-low shadow-sm transition-all"
+              className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-on-surface hover:border-secondary/60 hover:bg-surface-container-low shadow-sm transition-all"
             >
-              Practice &amp; NEB Exam
-              <ArrowRight className="w-4 h-4" />
+              Practice
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <button
               type="button"
               onClick={scrollToQuizResults}
-              className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface-variant hover:text-primary hover:border-primary/40 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-primary hover:border-primary/40 transition-all cursor-pointer"
             >
-              Quiz Results
+              Results
               <ArrowDown className="w-3.5 h-3.5" />
             </button>
             {overview?.total_assessments_completed === 0 && (
@@ -193,92 +198,112 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
                 type="button"
                 disabled={loadingDemo}
                 onClick={() => void handleLoadSampleProgress()}
-                className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent-subtle px-4 py-2.5 text-xs font-bold text-on-accent-container hover:bg-accent-container/60 disabled:opacity-60 transition-all cursor-pointer"
-                title="Loads 3 real DB-graded quizzes & recommendations for a quick preview"
+                className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-subtle px-3.5 py-2 text-xs font-bold text-on-accent-container hover:bg-accent-container/60 disabled:opacity-60 transition-all cursor-pointer"
+                title="Load 3 sample graded quizzes"
               >
                 {loadingDemo ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Database className="w-3.5 h-3.5 text-accent" />
                 )}
-                Load Sample Progress
+                Sample Data
               </button>
             )}
           </div>
         </div>
       </section>
 
-      {/* 4 Clean KPI Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm hover:border-primary/40 hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-on-surface-variant">Topics studied</h3>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-subtle text-primary border border-primary/15">
-              <BookOpen className="w-4 h-4" />
+      {/* 4 Visual-First KPI Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-5 shadow-sm hover:border-primary/35 transition-all flex items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-on-surface-variant">Topics</span>
+            <div className="font-display text-3xl font-bold text-on-surface tabular-nums leading-none">
+              {topics.length}
             </div>
+            <MetricChip
+              value={student?.subjects.length ?? 0}
+              label="subjects"
+              tone="primary"
+            />
           </div>
-          <div className="font-display text-3xl font-extrabold text-on-surface tabular-nums tracking-tight">
-            {topics.length}
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-subtle text-primary border border-primary/15">
+            <BookOpen className="w-5 h-5" />
           </div>
-          <p className="text-xs text-on-surface-variant mt-1.5">
-            {student?.subjects.length ?? 0} enrolled subject(s)
-          </p>
         </div>
 
-        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm hover:border-accent/45 hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-on-surface-variant">
-              Questions attempted
-            </h3>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-subtle text-accent border border-accent/20">
-              <HelpCircle className="w-4 h-4" />
+        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-5 shadow-sm hover:border-accent/40 transition-all flex items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-on-surface-variant">Attempted</span>
+            <div className="font-display text-3xl font-bold text-on-surface tabular-nums leading-none">
+              {overview?.total_questions_attempted ?? 0}
             </div>
+            <MetricChip
+              value={overview?.total_assessments_completed ?? 0}
+              label="quizzes"
+              tone="accent"
+            />
           </div>
-          <div className="font-display text-3xl font-extrabold text-on-surface tabular-nums tracking-tight">
-            {overview?.total_questions_attempted ?? 0}
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-subtle text-accent border border-accent/20">
+            <HelpCircle className="w-5 h-5" />
           </div>
-          <p className="text-xs text-on-surface-variant mt-1.5 tabular-nums">
-            {overview?.total_assessments_completed ?? 0} quiz(zes) completed
-          </p>
         </div>
 
-        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm hover:border-success/45 hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-on-surface-variant">
-              Average performance
-            </h3>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-success-container/70 text-on-success-container border border-success/20">
-              <TrendingUp className="w-4 h-4" />
+        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-5 shadow-sm hover:border-success/40 transition-all flex items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-on-surface-variant">Avg Score</span>
+            <div className="font-display text-3xl font-bold text-on-surface tabular-nums leading-none">
+              {overview?.overall_accuracy_percentage !== null &&
+              overview?.overall_accuracy_percentage !== undefined
+                ? `${overview.overall_accuracy_percentage.toFixed(0)}%`
+                : "—"}
             </div>
+            <MetricChip
+              icon={<TrendingUp className="w-3 h-3" />}
+              value={
+                overview?.has_sufficient_data
+                  ? "Active"
+                  : "No quiz"
+              }
+              tone={overview?.has_sufficient_data ? "success" : "neutral"}
+            />
           </div>
-          <div className="font-display text-3xl font-extrabold text-on-surface tabular-nums tracking-tight">
-            {overview?.overall_accuracy_percentage !== null &&
-            overview?.overall_accuracy_percentage !== undefined
-              ? `${overview.overall_accuracy_percentage.toFixed(1)}%`
-              : "—"}
-          </div>
-          <p className="text-xs text-on-surface-variant mt-1.5">
-            {overview?.has_sufficient_data
-              ? "Derived from submitted quizzes"
-              : "Complete a quiz to compute"}
-          </p>
+          <ProgressRing value={overview?.overall_accuracy_percentage ?? null} size={58} />
         </div>
 
-        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm hover:border-warning/45 hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-on-surface-variant">
-              Active recommendations
-            </h3>
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-warning-container/75 text-on-warning-container border border-warning/25">
-              <Sparkles className="w-4 h-4" />
+        <div className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-5 shadow-sm hover:border-warning/40 transition-all flex items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-on-surface-variant">Next Steps</span>
+            <div className="font-display text-3xl font-bold text-on-surface tabular-nums leading-none">
+              {overview?.recommendations_pending ?? 0}
+            </div>
+            <div className="flex items-center gap-1.5 pt-0.5">
+              {recommendations.length > 0 ? (
+                recommendations.slice(0, 6).map((r) => (
+                  <span
+                    key={r.id}
+                    title={`${r.priority} priority: ${r.topic_title}`}
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      r.priority === "high"
+                        ? "bg-rose-500"
+                        : r.priority === "medium"
+                          ? "bg-amber-500"
+                          : "bg-accent"
+                    }`}
+                  />
+                ))
+              ) : (
+                <MetricChip
+                  icon={<CheckCircle2 className="w-3 h-3" />}
+                  value="Clear"
+                  tone="success"
+                />
+              )}
             </div>
           </div>
-          <div className="font-display text-3xl font-extrabold text-on-surface tabular-nums tracking-tight">
-            {overview?.recommendations_pending ?? 0}
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-warning-container/75 text-on-warning-container border border-warning/25">
+            <Sparkles className="w-5 h-5" />
           </div>
-          <p className="text-xs text-on-surface-variant mt-1.5">
-            Prioritized by weakness &amp; prerequisites
-          </p>
         </div>
       </section>
 
@@ -293,31 +318,24 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
       {/* Recommended Next Steps & Focus Areas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm">
-          <div className="mb-5">
-            <h3 className="font-display text-xl font-extrabold tracking-tight text-on-surface">
-              Recommended next steps
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h3 className="font-display text-lg font-bold tracking-tight text-on-surface">
+              Next Steps
             </h3>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Actionable steps generated from your real quiz attempts and prerequisite graph.
-            </p>
+            <InfoTip text="Prioritized from your quiz accuracy and prerequisite topic graph." />
           </div>
 
           {recommendations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/70 p-7 text-center">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-subtle text-accent border border-accent/20 mx-auto mb-3">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <p className="font-display text-sm font-bold text-on-surface">
-                No pending recommendations yet
-              </p>
-              <p className="text-xs text-on-surface-variant mt-1 mb-5 max-w-sm mx-auto">
-                Complete a short practice quiz or NEB exam simulation so Gyaana can pinpoint weak topics.
+            <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/70 p-6 text-center space-y-3">
+              <p className="font-display text-sm font-semibold text-on-surface">
+                All caught up
               </p>
               <Link
                 to="/quizzes"
                 className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-secondary shadow-sm transition-colors"
               >
-                Take a practice quiz
+                Start Quiz
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -353,24 +371,23 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
                       Mark done
                     </button>
                   </div>
-                  <p className="font-editorial text-sm text-on-surface leading-relaxed">
+                  <p className="text-xs text-on-surface-variant leading-snug line-clamp-2">
                     {rec.reason}
                   </p>
-                  <p className="text-xs text-on-surface-variant">{rec.suggested_activity}</p>
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-0.5">
                     <Link
                       to={`/tutor?subjectId=${rec.subject_id}&topicId=${rec.topic_id}&mode=learn&prompt=${encodeURIComponent(`Help me understand ${rec.topic_title} step by step.`)}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-subtle px-3.5 py-1.5 text-xs font-semibold text-on-accent-container hover:bg-accent-container/60 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-subtle px-3 py-1 text-xs font-semibold text-on-accent-container hover:bg-accent-container/60 transition-colors"
                     >
                       <MessageSquareText className="w-3.5 h-3.5 text-accent" />
-                      Study in Learn Mode
+                      Study
                     </Link>
                     <Link
                       to={`/quizzes?subjectId=${rec.subject_id}&topicId=${rec.topic_id}&difficulty=${rec.target_difficulty}`}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary hover:bg-secondary shadow-sm transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary hover:bg-secondary shadow-sm transition-colors"
                     >
                       <ClipboardCheck className="w-3.5 h-3.5" />
-                      Practice ({rec.target_difficulty})
+                      Practice
                     </Link>
                   </div>
                 </div>
@@ -380,24 +397,22 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
         </section>
 
         <section className="lg:col-span-5 rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 shadow-sm">
-          <h3 className="font-display text-xl font-extrabold tracking-tight text-on-surface mb-1">
-            Focus areas
-          </h3>
-          <p className="text-xs text-on-surface-variant mb-5">
-            Per-topic mastery derived from at least 2 evaluated attempts.
-          </p>
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp className="w-4 h-4 text-accent" />
+            <h3 className="font-display text-lg font-bold tracking-tight text-on-surface">
+              Focus Areas
+            </h3>
+            <InfoTip text="Per-topic accuracy computed from your submitted quiz attempts." />
+          </div>
 
           {topics.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/70 p-7 text-center">
-              <p className="font-display text-sm font-bold text-on-surface">
-                No topic data yet
-              </p>
-              <p className="text-xs text-on-surface-variant mt-1">
-                Submit your first topic-linked quiz to see your mastery breakdown here.
+            <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/70 p-6 text-center">
+              <p className="font-display text-sm font-semibold text-on-surface-variant">
+                No topic scores yet
               </p>
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               {topics.map((topic) => (
                 <div
                   key={topic.topic_id}
@@ -405,19 +420,21 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-on-surface truncate">
+                      <div className="text-sm font-semibold text-on-surface truncate">
                         {topic.topic_title}
                       </div>
                       <div className="text-[11px] text-on-surface-variant tabular-nums">
-                        {topic.subject_name} · {topic.correct_count}/{topic.attempts_count} correct
+                        {topic.subject_name} · {topic.correct_count}/{topic.attempts_count}
                       </div>
                     </div>
                     <MasteryBadge status={topic.mastery_status} />
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <div className="flex-1 h-2.5 rounded-full bg-surface-container overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
+                    <div className="flex-1">
+                      <SegmentedBar
+                        value={topic.accuracy_percentage}
+                        heightClass="h-2"
+                        fillClass={
                           topic.mastery_status === "weak"
                             ? "bg-error"
                             : topic.mastery_status === "developing"
@@ -425,13 +442,10 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
                               : topic.mastery_status === "strong"
                                 ? "bg-success"
                                 : "bg-primary"
-                        }`}
-                        style={{
-                          width: `${Math.min(100, Math.max(4, topic.accuracy_percentage))}%`,
-                        }}
+                        }
                       />
                     </div>
-                    <span className="font-mono-math text-xs font-bold text-on-surface tabular-nums w-10 text-right">
+                    <span className="font-mono-math text-xs font-bold text-on-surface tabular-nums w-9 text-right">
                       {topic.accuracy_percentage.toFixed(0)}%
                     </span>
                   </div>
@@ -443,14 +457,13 @@ export function DashboardPage({ scrollToResults = false }: { scrollToResults?: b
       </div>
 
       {/* Embedded Full Quiz Results Section at the Bottom of Home */}
-      <section id="quiz-results" className="scroll-mt-24 pt-6 border-t border-outline-variant/70 space-y-5">
-        <div>
-          <h3 className="font-display text-2xl font-extrabold tracking-tight text-on-surface">
-            Quiz Results &amp; Exam Reviews
+      <section id="quiz-results" className="scroll-mt-24 pt-6 border-t border-outline-variant/70 space-y-4">
+        <div className="flex items-center gap-2">
+          <ClipboardCheck className="w-5 h-5 text-primary" />
+          <h3 className="font-display text-xl font-bold tracking-tight text-on-surface">
+            Quiz Results
           </h3>
-          <p className="font-editorial text-sm text-on-surface-variant mt-0.5">
-            Review your NEB grade, section breakdown, marking rubrics, and question-by-question explanations.
-          </p>
+          <InfoTip text="Review NEB grades, section breakdowns, marking rubrics, and solutions." />
         </div>
         <QuizResultsSection assessmentId={assessmentId} embedded />
       </section>

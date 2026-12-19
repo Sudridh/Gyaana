@@ -626,3 +626,16 @@ class TutoringService:
             updated_at=conversation.updated_at,
             messages=[MessageResponse.model_validate(m) for m in conversation.messages],
         )
+
+    async def delete_conversation(self, student: Student, conversation_id: uuid.UUID) -> None:
+        conversation = await self.conversations.get_conversation(
+            conversation_id, include_messages=True
+        )
+        if conversation is None:
+            raise NotFoundError("Conversation not found.")
+        if conversation.student_id != student.id:
+            raise ForbiddenError("You do not have access to this conversation.")
+        await self.conversations.delete_conversation(conversation)
+
+    async def delete_all_conversations(self, student: Student) -> int:
+        return await self.conversations.delete_all_for_student(student.id)

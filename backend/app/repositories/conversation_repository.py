@@ -108,3 +108,20 @@ class ConversationRepository:
         self.session.add(message)
         await self.session.flush()
         return message
+
+    async def delete_conversation(self, conversation: Conversation) -> None:
+        await self.session.delete(conversation)
+        await self.session.commit()
+
+    async def delete_all_for_student(self, student_id: uuid.UUID) -> int:
+        stmt = (
+            select(Conversation)
+            .options(selectinload(Conversation.messages))
+            .where(Conversation.student_id == student_id)
+        )
+        result = await self.session.execute(stmt)
+        conversations = list(result.scalars().all())
+        for conv in conversations:
+            await self.session.delete(conv)
+        await self.session.commit()
+        return len(conversations)

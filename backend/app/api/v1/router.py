@@ -9,6 +9,7 @@ from app.api.v1.routes import (
     health,
     progress,
     recommendations,
+    roadmap,
     students,
     tutor,
 )
@@ -22,3 +23,4 @@ api_v1_router.include_router(tutor.router)
 api_v1_router.include_router(assessments.router)
 api_v1_router.include_router(progress.router)
 api_v1_router.include_router(recommendations.router)
+api_v1_router.include_router(roadmap.router)

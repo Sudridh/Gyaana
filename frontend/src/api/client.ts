@@ -18,6 +18,10 @@ import type {
   PreferredLanguage,
   ProgressOverview,
   Recommendation,
+  RoadmapResponse,
+  RoadmapStatus,
+  RoadmapStrategyResponse,
+  RoadmapUnitUpdateResponse,
   StudentCreateRequest,
   StudentProfile,
   StudentUpdateRequest,
@@ -275,6 +279,14 @@ export const tutorApi = {
     request<ConversationSummary[]>(`/api/v1/tutor/conversations${buildQuery(params)}`),
   getConversation: (conversationId: string) =>
     request<ConversationDetail>(`/api/v1/tutor/conversations/${conversationId}`),
+  deleteConversation: (conversationId: string) =>
+    request<void>(`/api/v1/tutor/conversations/${conversationId}`, {
+      method: "DELETE",
+    }),
+  deleteAllConversations: () =>
+    request<{ deleted_count: number }>("/api/v1/tutor/conversations", {
+      method: "DELETE",
+    }),
 };
 
 export const assessmentsApi = {
@@ -311,5 +323,37 @@ export const recommendationsApi = {
   complete: (recommendationId: string) =>
     request<Recommendation>(`/api/v1/recommendations/${recommendationId}/complete`, {
       method: "POST",
+    }),
+};
+
+export const roadmapApi = {
+  get: (params?: { grade_number?: number; subject_code?: string; days_left?: number }) =>
+    request<RoadmapResponse>(`/api/v1/roadmap${buildQuery(params)}`),
+  updateUnit: (
+    subjectCode: string,
+    unitSlug: string,
+    payload: {
+      grade_number: number;
+      status: RoadmapStatus;
+      confidence_level?: number;
+      notes?: string | null;
+    },
+  ) =>
+    request<RoadmapUnitUpdateResponse>(
+      `/api/v1/roadmap/units/${encodeURIComponent(subjectCode)}/${encodeURIComponent(unitSlug)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    ),
+  generateStrategy: (payload: {
+    grade_number: number;
+    subject_code?: string;
+    days_left?: number;
+    language?: PreferredLanguage;
+  }) =>
+    request<RoadmapStrategyResponse>("/api/v1/roadmap/ai-strategy", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };

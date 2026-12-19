@@ -190,6 +190,130 @@ export interface DocumentChunksResponse {
   chunks: KnowledgeChunkPreview[];
 }
 
+export type RoadmapStatus = "not_started" | "in_progress" | "revised" | "mastered";
+
+export interface ExamSectionSlot {
+  group_label: string;
+  title: string;
+  question_count: number;
+  marks_each: number;
+  total_marks: number;
+  recommended_minutes: number;
+}
+
+export interface PhaseWindow {
+  phase_number: number;
+  title: string;
+  subtitle: string;
+  day_start: number;
+  day_end: number;
+  focus_badge: string;
+}
+
+export interface RoadmapUnit {
+  unit_slug: string;
+  subject_code: string;
+  title: string;
+  phase: number;
+  marks_weight: number;
+  teaching_hours: number;
+  priority_tier: "high_yield" | "core" | "quick_win" | string;
+  paper_slots: string;
+  chapters: string[];
+  must_know_focus: string[];
+  examiner_traps: string[];
+  visual_lab_available: boolean;
+  tutor_prompt_seed: string;
+  subject_id: string | null;
+  status: RoadmapStatus;
+  confidence_level: number;
+  notes: string | null;
+  quiz_accuracy: number | null;
+  quiz_attempts: number;
+  is_weak_in_quizzes: boolean;
+  effective_mastery_pct: number;
+  roi_score: number;
+  updated_at: string | null;
+}
+
+export interface SubjectTabSummary {
+  subject_code: string;
+  subject_name: string;
+  subject_id: string | null;
+  theory_full_marks: number;
+  practical_full_marks: number;
+  theory_pass_marks: number;
+  exam_duration_minutes: number;
+  readiness_pct: number;
+  estimated_theory_marks: number;
+  units_mastered: number;
+  total_units: number;
+}
+
+export interface HighestRoiAction {
+  subject_code: string;
+  subject_name: string;
+  subject_id: string | null;
+  unit_slug: string;
+  unit_title: string;
+  marks_weight: number;
+  roi_score: number;
+  reason: string;
+  tutor_prompt_seed: string;
+  visual_lab_available: boolean;
+}
+
+export interface ActiveSubjectRoadmap {
+  subject_code: string;
+  subject_name: string;
+  subject_id: string | null;
+  board_exam_name: string;
+  theory_full_marks: number;
+  practical_full_marks: number;
+  theory_pass_marks: number;
+  exam_duration_minutes: number;
+  exam_hall_tip: string;
+  paper_groups: ExamSectionSlot[];
+  readiness_pct: number;
+  estimated_theory_marks: number;
+  pass_safe: boolean;
+  units: RoadmapUnit[];
+}
+
+export interface RoadmapResponse {
+  grade_number: number;
+  student_grade_number: number;
+  is_preview_grade: boolean;
+  supported_grades: number[];
+  days_left: number;
+  overall_readiness_pct: number;
+  total_units_mastered: number;
+  total_units: number;
+  phases: PhaseWindow[];
+  highest_roi_next: HighestRoiAction | null;
+  subjects: SubjectTabSummary[];
+  active_subject: ActiveSubjectRoadmap;
+}
+
+export interface RoadmapUnitUpdateResponse {
+  unit: RoadmapUnit;
+  subject_readiness_pct: number;
+  subject_estimated_marks: number;
+  overall_readiness_pct: number;
+}
+
+export interface RoadmapStrategyResponse {
+  grade_number: number;
+  subject_code: string;
+  subject_name: string;
+  days_left: number;
+  language: PreferredLanguage;
+  strategy_markdown: string;
+  priority_units: string[];
+  provider_mode: string;
+  model_name: string;
+}
+
 export interface StudentSubjectSummary {
   id: string;
   code: string;

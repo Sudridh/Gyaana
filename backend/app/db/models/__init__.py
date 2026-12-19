@@ -17,6 +17,7 @@ from app.db.models.curriculum import (
     Topic,
 )
 from app.db.models.knowledge import CurriculumDocument, KnowledgeChunk
+from app.db.models.roadmap import RoadmapProgress
 from app.db.models.student import Student, StudentSubject
 from app.db.models.user import User
 
@@ -33,6 +34,7 @@ __all__ = [
     "LearningRecommendation",
     "Message",
     "Question",
+    "RoadmapProgress",
     "Student",
     "StudentAnswer",
     "StudentSubject",

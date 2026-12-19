@@ -131,7 +131,7 @@ export function DayNightToggle({
       }`}
     >
       {!dark && (
-        <span className="flex h-6.5 w-6.5 h-[26px] w-[26px] items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-sm transition-transform duration-200 group-hover:rotate-12">
+        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-500 text-white shadow-sm transition-transform duration-200 group-hover:rotate-12">
           <Sun className="w-3.5 h-3.5 stroke-[2.4]" />
         </span>
       )}
@@ -142,7 +142,7 @@ export function DayNightToggle({
         <span className="text-[9px] font-medium text-on-surface-variant">mode</span>
       </span>
       {dark && (
-        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-sm transition-transform duration-200 group-hover:-rotate-12">
+        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 via-indigo-500 to-violet-600 text-white ring-1 ring-indigo-300/40 shadow-sm transition-transform duration-200 group-hover:-rotate-12">
           <Moon className="w-3.5 h-3.5 stroke-[2.4]" />
         </span>
       )}

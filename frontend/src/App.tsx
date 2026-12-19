@@ -8,6 +8,8 @@ import { AuthOnboardingPage } from "./pages/AuthOnboardingPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LandingPage } from "./pages/LandingPage";
 import { PracticeQuizzesPage } from "./pages/PracticeQuizzesPage";
+import { RoadmapPage } from "./pages/RoadmapPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { TutorWorkspacePage } from "./pages/TutorWorkspacePage";
 import { VisualLabPage } from "./pages/VisualLabPage";
 
@@ -51,6 +53,8 @@ function AppRoutes() {
               <Route path="/tutor" element={<TutorWorkspacePage />} />
               <Route path="/lab" element={<VisualLabPage />} />
               <Route path="/quizzes" element={<PracticeQuizzesPage />} />
+              <Route path="/roadmap" element={<RoadmapPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/results" element={<DashboardPage scrollToResults />} />
               <Route
                 path="/results/:assessmentId"

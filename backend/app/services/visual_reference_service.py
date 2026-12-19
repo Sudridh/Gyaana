@@ -48,9 +48,122 @@ _EXCLUDED_IMAGE_PATTERNS = (
     ".webm",
     ".pdf",
     ".djvu",
+    "portrait",
+    "kneller",
+    "statue",
+    "bust_of",
+    "signature",
+    "gravestone",
+    "medal",
+    "coin_",
 )
 
 _ALLOWED_COMMONS_MIMES = {"image/svg+xml", "image/png", "image/jpeg", "image/webp"}
+
+_STOP_AND_GENERIC = {
+    "the",
+    "and",
+    "for",
+    "with",
+    "from",
+    "that",
+    "this",
+    "law",
+    "laws",
+    "rule",
+    "rules",
+    "principle",
+    "principles",
+    "theory",
+    "theories",
+    "theorem",
+    "equation",
+    "equations",
+    "formula",
+    "formulas",
+    "first",
+    "second",
+    "third",
+    "1st",
+    "2nd",
+    "3rd",
+    "diagram",
+    "concept",
+    "physics",
+    "chemistry",
+    "math",
+    "mathematics",
+    "biology",
+    "science",
+    "neb",
+    "grade",
+    "class",
+    "introduction",
+    "overview",
+}
+
+_BROAD_DOMAIN_TERMS = {
+    "motion",
+    "force",
+    "forces",
+    "energy",
+    "power",
+    "work",
+    "wave",
+    "waves",
+    "field",
+    "fields",
+    "light",
+    "heat",
+    "reaction",
+    "reactions",
+    "system",
+    "systems",
+    "process",
+    "model",
+    "method",
+    "function",
+    "number",
+    "effect",
+}
+
+_TOKEN_RE = re.compile(r"[a-z0-9]{3,}")
+
+
+def _tokenize_title(text: str) -> list[str]:
+    cleaned = re.sub(r"['’]s\b", "", text.lower())
+    return _TOKEN_RE.findall(cleaned)
+
+
+def _tokens_match(q_tok: str, t_tok: str) -> bool:
+    if q_tok == t_tok:
+        return True
+    if len(q_tok) >= 5 and len(t_tok) >= 5 and (q_tok.startswith(t_tok[:5]) or t_tok.startswith(q_tok[:5])):
+        return q_tok[:5] == t_tok[:5]
+    return False
+
+
+def _is_title_relevant(query: str, title: str) -> bool:
+    """Reject off-topic Wikipedia/Commons hits (e.g. Kepler's laws for Newton's 3rd law)."""
+    q_tokens = _tokenize_title(query)
+    t_tokens = _tokenize_title(title)
+    if not q_tokens or not t_tokens:
+        return False
+
+    meaningful = [tok for tok in q_tokens if tok not in _STOP_AND_GENERIC]
+    if not meaningful:
+        return False
+
+    specific = [tok for tok in meaningful if tok not in _BROAD_DOMAIN_TERMS]
+    if specific:
+        return any(
+            _tokens_match(s_tok, t_tok) for s_tok in specific for t_tok in t_tokens
+        )
+
+    matched = sum(
+        1 for m_tok in meaningful if any(_tokens_match(m_tok, t_tok) for t_tok in t_tokens)
+    )
+    return (matched / len(meaningful)) >= 0.6
 
 
 def _clean_query(visual_query: str | None, fallback_concepts: list[str] | None) -> str | None:
@@ -123,9 +236,11 @@ async def _fetch_wikipedia(
 
     for page in raw_pages:
         title = str(page.get("title") or "").strip()
+        if not title or not _is_title_relevant(query, title):
+            continue
         full_url = str(page.get("fullurl") or "").strip()
         snippet = _trim_snippet(page.get("extract"))
-        if title and full_url and len(web_sources) < 3:
+        if full_url and len(web_sources) < 3:
             web_sources.append(
                 {
                     "title": title,
@@ -188,10 +303,12 @@ async def _fetch_commons_diagrams(client: httpx.AsyncClient, query: str) -> list
             continue
         thumb_url = str(info.get("thumburl") or info.get("url") or "").strip()
         raw_title = str(page.get("title") or "")
+        clean_title = _clean_commons_title(raw_title)
+        if not _is_title_relevant(query, clean_title):
+            continue
         if not _is_usable_image_url(thumb_url, raw_title) or thumb_url in seen_imgs:
             continue
         seen_imgs.add(thumb_url)
-        clean_title = _clean_commons_title(raw_title)
         page_url = str(info.get("descriptionurl") or thumb_url)
         visuals.append(
             {

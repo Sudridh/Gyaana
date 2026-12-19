@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.interfaces.llm_provider import LLMProvider
@@ -109,3 +109,36 @@ async def get_conversation(
 ) -> ConversationDetailResponse:
     service = TutoringService(session, provider, settings)
     return await service.get_conversation_detail(student, conversation_id)
+
+
+@router.delete(
+    "/conversations/{conversation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Delete one of the authenticated student's tutoring conversations",
+)
+async def delete_conversation(
+    conversation_id: uuid.UUID,
+    student: Student = Depends(get_current_student),
+    session: AsyncSession = Depends(get_db_session),
+    provider: LLMProvider = Depends(get_provider_dep),
+    settings: Settings = Depends(get_settings_dep),
+) -> Response:
+    service = TutoringService(session, provider, settings)
+    await service.delete_conversation(student, conversation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "/conversations",
+    summary="Delete all tutoring conversations for the authenticated student",
+)
+async def delete_all_conversations(
+    student: Student = Depends(get_current_student),
+    session: AsyncSession = Depends(get_db_session),
+    provider: LLMProvider = Depends(get_provider_dep),
+    settings: Settings = Depends(get_settings_dep),
+) -> dict[str, int]:
+    service = TutoringService(session, provider, settings)
+    deleted = await service.delete_all_conversations(student)
+    return {"deleted_count": deleted}

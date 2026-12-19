@@ -18,6 +18,7 @@ import type {
 } from "../api/types";
 import { FormattedContent, InlineMathText } from "../components/FormattedContent";
 import { PriorityBadge } from "../components/MasteryBadge";
+import { ProgressRing } from "../components/VisualCues";
 import { useAuth } from "../context/AuthContext";
 
 export function QuizResultsSection({
@@ -121,18 +122,15 @@ export function QuizResultsSection({
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-subtle border border-primary/15 text-primary mx-auto">
             <ClipboardCheck className="w-6 h-6" />
           </div>
-          <h3 className="font-display text-xl font-extrabold tracking-tight text-on-surface">
+          <h3 className="font-display text-lg font-bold tracking-tight text-on-surface">
             No quizzes completed yet
           </h3>
-          <p className="font-editorial text-sm sm:text-base text-on-surface-variant max-w-md mx-auto">
-            Start a practice quiz or NEB / Old is Gold exam simulation to see your score ring, step-marking breakdown, and revision plan here.
-          </p>
           <Link
             to="/quizzes"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-secondary shadow-sm transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-bold text-on-primary hover:bg-secondary shadow-sm transition-colors"
           >
-            Start Practice / NEB Exam
-            <ArrowRight className="w-4 h-4" />
+            Start Practice
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
@@ -141,22 +139,12 @@ export function QuizResultsSection({
 
   const res = assessment.result;
   const pct = Math.max(0, Math.min(100, res.percentage));
-  const ringRadius = 42;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - pct / 100);
-  const ringColorClass =
-    pct >= 80
-      ? "text-success"
-      : pct >= 60
-        ? "text-warning"
-        : "text-error";
-
   const toneText =
     res.percentage >= 85
       ? "Excellent work"
       : res.percentage >= 60
         ? "Solid effort"
-        : "Good practice — let's build mastery";
+        : "Keep building";
 
   return (
     <div className={wrapperClass}>
@@ -164,7 +152,7 @@ export function QuizResultsSection({
       {history.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-on-surface-variant">
-            Viewing submitted assessment
+            Attempt
           </span>
           <select
             value={assessment.id}
@@ -184,70 +172,45 @@ export function QuizResultsSection({
         </div>
       )}
 
-      {/* Editorial Summary Header with SVG Circular Score Ring */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface via-surface to-primary-subtle/50 border border-outline-variant/85 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-          {/* SVG Circular Score Ring */}
-          <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-            <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-              <circle
-                cx="50"
-                cy="50"
-                r={ringRadius}
-                fill="none"
-                strokeWidth="9"
-                className="stroke-surface-container"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r={ringRadius}
-                fill="none"
-                strokeWidth="9"
-                strokeLinecap="round"
-                stroke="currentColor"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringOffset}
-                className={`${ringColorClass} transition-all duration-500`}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="font-display text-2xl font-extrabold text-on-surface tabular-nums leading-none">
-                {pct.toFixed(0)}%
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant mt-1">
-                Score
-              </span>
-            </div>
-          </div>
+      {/* Compact Summary Header with ProgressRing */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-surface via-surface to-primary-subtle/50 border border-outline-variant/85 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+          <ProgressRing
+            value={pct}
+            size={96}
+            strokeWidth={8}
+            label={res.neb_grade ?? `${pct.toFixed(0)}%`}
+            sublabel={res.neb_grade ? `${pct.toFixed(0)}%` : "Score"}
+          />
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-full border border-accent/25 bg-accent-subtle px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-accent">
                 {assessment.title}
               </span>
               {res.neb_grade && (
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-extrabold font-mono-math ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-bold font-mono-math ${
                     res.neb_grade === "NG"
                       ? "bg-error-container/80 border-error/30 text-on-error-container"
                       : "bg-primary-subtle border-primary/25 text-primary"
                   }`}
                 >
-                  NEB Grade {res.neb_grade}
                   {res.neb_gpa !== null && res.neb_gpa !== undefined
-                    ? ` · ${res.neb_gpa.toFixed(1)} GPA`
-                    : ""}
+                    ? `${res.neb_gpa.toFixed(1)} GPA`
+                    : res.neb_grade}
                   {res.neb_grade_label ? ` · ${res.neb_grade_label}` : ""}
                 </span>
               )}
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
+            <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
               {toneText}, {student?.display_name?.split(" ")[0] ?? "Student"}
             </h2>
-            <p className="font-editorial text-sm sm:text-base text-on-surface-variant max-w-2xl leading-relaxed">
-              {res.summary_feedback}
-            </p>
+            {res.summary_feedback && (
+              <p className="text-xs sm:text-sm text-on-surface-variant max-w-xl line-clamp-2">
+                {res.summary_feedback}
+              </p>
+            )}
           </div>
         </div>
 

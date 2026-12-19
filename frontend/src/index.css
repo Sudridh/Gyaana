@@ -53,50 +53,53 @@
 
 .dark {
   color-scheme: dark;
-  --color-primary: 129 140 248;
-  --color-on-primary: 15 23 42;
-  --color-primary-container: 49 46 129;
+  /* Luminous Electric Indigo & Academic Teal with crisp white button text */
+  --color-primary: 108 114 250;
+  --color-on-primary: 255 255 255;
+  --color-primary-container: 42 46 98;
   --color-on-primary-container: 224 231 255;
-  --color-primary-subtle: 30 32 68;
+  --color-primary-subtle: 28 32 62;
 
-  --color-secondary: 165 180 252;
-  --color-on-secondary: 15 23 42;
-  --color-secondary-container: 55 48 163;
-  --color-on-secondary-container: 224 231 255;
+  --color-secondary: 134 140 255;
+  --color-on-secondary: 255 255 255;
+  --color-secondary-container: 52 56 128;
+  --color-on-secondary-container: 230 235 255;
 
-  --color-accent: 45 212 191;
+  --color-accent: 20 184 166;
   --color-on-accent: 4 47 46;
-  --color-accent-container: 17 94 89;
-  --color-on-accent-container: 204 251 241;
-  --color-accent-subtle: 15 44 48;
+  --color-accent-container: 17 64 66;
+  --color-on-accent-container: 153 246 228;
+  --color-accent-subtle: 13 42 46;
 
-  --color-background: 11 17 32;
-  --color-on-background: 241 245 249;
-  --color-surface: 19 28 49;
-  --color-on-surface: 241 245 249;
-  --color-surface-container-low: 15 23 42;
-  --color-surface-container: 30 41 59;
-  --color-surface-container-high: 51 65 85;
-  --color-on-surface-variant: 148 163 184;
-  --color-outline: 100 116 139;
-  --color-outline-variant: 39 52 73;
+  /* Rich Obsidian-Graphite surface ladder (calm, high-contrast, zero glare) */
+  --color-background: 9 12 20;
+  --color-on-background: 236 241 249;
+  --color-surface: 16 21 33;
+  --color-on-surface: 236 241 249;
+  --color-surface-container-low: 22 29 44;
+  --color-surface-container: 29 38 56;
+  --color-surface-container-high: 40 51 74;
+  --color-on-surface-variant: 154 166 188;
+  --color-outline: 82 97 128;
+  --color-outline-variant: 39 49 71;
 
-  --color-success: 74 222 128;
-  --color-on-success: 5 46 22;
-  --color-success-container: 20 83 45;
-  --color-on-success-container: 187 247 208;
+  /* Refined low-glare jewel semantic tints */
+  --color-success: 52 211 153;
+  --color-on-success: 4 47 46;
+  --color-success-container: 14 52 40;
+  --color-on-success-container: 167 243 208;
 
   --color-warning: 251 191 36;
   --color-on-warning: 69 26 3;
-  --color-warning-container: 120 53 15;
-  --color-on-warning-container: 254 243 199;
+  --color-warning-container: 58 39 14;
+  --color-on-warning-container: 253 230 138;
 
-  --color-error: 248 113 113;
-  --color-on-error: 69 10 10;
-  --color-error-container: 127 29 29;
-  --color-on-error-container: 254 226 226;
+  --color-error: 251 113 133;
+  --color-on-error: 255 255 255;
+  --color-error-container: 66 20 33;
+  --color-on-error-container: 254 205 211;
 
-  --shadow-subtle: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-subtle: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 /* Font size scales (rem-based, smoothly scales entire interface) */
@@ -150,9 +153,28 @@ html.font-style-accessible body {
     color: rgb(var(--color-on-surface));
   }
 
+  .dark input:focus,
+  .dark textarea:focus,
+  .dark select:focus {
+    box-shadow: 0 0 0 2px rgba(108, 114, 250, 0.25);
+  }
+
+  /* Subtle top-edge inner sheen + deep elevation shadow for cards in Night Mode */
+  .dark .shadow-sm {
+    box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  }
+
+  .dark .shadow-md {
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--color-outline) / 0.5) transparent;
+  }
+
+  .dark * {
+    scrollbar-color: rgba(108, 114, 250, 0.32) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -185,6 +207,12 @@ html.font-style-accessible body {
 
 .katex-display > .katex {
   white-space: nowrap;
+}
+
+.dark .katex-display {
+  background-color: #0b101c;
+  border-color: rgba(108, 114, 250, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -239,8 +267,9 @@ html.font-style-accessible body {
 
 .dark .gyaana-hero-glow {
   background:
-    radial-gradient(650px circle at 85% 20%, rgba(99, 102, 241, 0.15), transparent 65%),
-    radial-gradient(520px circle at 12% 75%, rgba(20, 184, 166, 0.11), transparent 60%);
+    radial-gradient(720px circle at 84% 12%, rgba(108, 114, 250, 0.16), transparent 62%),
+    radial-gradient(560px circle at 10% 78%, rgba(20, 184, 166, 0.11), transparent 58%),
+    radial-gradient(420px circle at 52% 4%, rgba(139, 92, 246, 0.07), transparent 55%);
 }
 
 @keyframes floatSlow {
@@ -280,4 +309,10 @@ input[type="range"].gyaana-slider::-webkit-slider-thumb {
 
 input[type="range"].gyaana-slider::-webkit-slider-thumb:hover {
   transform: scale(1.12);
+}
+
+.dark input[type="range"].gyaana-slider::-webkit-slider-thumb {
+  background: #7076fa;
+  border: 2.5px solid #101521;
+  box-shadow: 0 0 0 2px rgba(108, 114, 250, 0.35), 0 3px 10px rgba(0, 0, 0, 0.5);
 }

@@ -13,6 +13,7 @@ import {
 import { curriculumApi } from "../api/client";
 import type { StudentSubjectSummary, Topic, TopicProgressItem } from "../api/types";
 import { MasteryBadge } from "./MasteryBadge";
+import { InfoTip, SegmentedBar } from "./VisualCues";
 
 interface Props {
   subjects: StudentSubjectSummary[];
@@ -142,19 +143,15 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
   return (
     <section className="rounded-3xl bg-surface/95 border border-outline-variant/80 p-6 sm:p-7 shadow-sm space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-subtle text-primary border border-primary/15">
               <GitBranch className="w-4 h-4" />
             </span>
-            <h3 className="font-display text-xl font-extrabold tracking-tight text-on-surface">
-              Prerequisite Mastery Map
+            <h3 className="font-display text-lg font-bold tracking-tight text-on-surface">
+              Mastery Map
             </h3>
+            <InfoTip text="Shows how NEB foundation topics unlock harder concepts. Click any node to study." />
           </div>
-          <p className="text-xs text-on-surface-variant mt-1">
-            Visual dependency graph showing how NEB foundation topics unlock harder concepts. Click any topic to inspect or study.
-          </p>
-        </div>
 
         <div className="inline-flex flex-wrap gap-1.5 rounded-full bg-surface-container-low p-1 border border-outline-variant/70 self-start sm:self-auto">
           {subjects.map((subj) => {
@@ -242,6 +239,22 @@ export function PrerequisiteMasteryMap({ subjects, topicProgress }: Props) {
                               {prog ? `${prog.accuracy_percentage.toFixed(0)}%` : "—"}
                             </span>
                           </div>
+
+                          {prog && (
+                            <SegmentedBar
+                              value={prog.accuracy_percentage}
+                              heightClass="h-1.5"
+                              fillClass={
+                                prog.mastery_status === "weak"
+                                  ? "bg-error"
+                                  : prog.mastery_status === "developing"
+                                    ? "bg-warning"
+                                    : prog.mastery_status === "strong"
+                                      ? "bg-success"
+                                      : "bg-primary"
+                              }
+                            />
+                          )}
 
                           <div className="flex flex-wrap items-center gap-1.5">
                             {prog ? (

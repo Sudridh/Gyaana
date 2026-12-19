@@ -31,6 +31,7 @@ import {
   MicOff,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -52,6 +53,7 @@ import type {
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useReadAloud, useVoiceInput } from "../hooks/useSpeech";
+import { useTutorPreferences } from "../hooks/useTutorPreferences";
 import { FormattedContent, InlineMathText } from "./FormattedContent";
 import { FormulaSheetDrawer } from "./FormulaSheetDrawer";
 import { GyaanaGuruLogo } from "./GyaanaIcons";
@@ -81,15 +83,16 @@ interface DisplayMessage {
 }
 
 const STARTER_PROMPTS = [
-  "Explain Newton's second law of motion with an example",
-  "Solve 2x² - 5x - 3 = 0 step by step",
-  "Give a Grade 11 numerical example for force & friction",
-  "Show in नेपाली: न्युटनको दोस्रो नियम बुझाइदिनुहोस्",
+  { label: "Newton's 2nd Law", prompt: "Explain Newton's second law of motion with an example" },
+  { label: "Solve 2x² - 5x - 3 = 0", prompt: "Solve 2x² - 5x - 3 = 0 step by step" },
+  { label: "Friction numerical", prompt: "Give a Grade 11 numerical example for force & friction" },
+  { label: "नेपालीमा बुझ्नुहोस्", prompt: "Show in नेपाली: न्युटनको दोस्रो नियम बुझाइदिनुहोस्" },
 ];
 
 export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}) {
   const { student } = useAuth();
   const { showToast } = useToast();
+  const { prefs: tutorPrefs } = useTutorPreferences();
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -105,9 +108,11 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
   const [selectedTopicId, setSelectedTopicId] = useState<string>(
     searchParams.get("topicId") ?? "",
   );
-  const [mode, setMode] = useState<TutoringMode>(
-    searchParams.get("mode") === "solve" ? "solve" : "learn",
-  );
+  const [mode, setMode] = useState<TutoringMode>(() => {
+    const param = searchParams.get("mode");
+    if (param === "solve" || param === "learn") return param;
+    return tutorPrefs.defaultMode;
+  });
   const language: PreferredLanguage = student?.preferred_language ?? "en";
 
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
@@ -115,8 +120,11 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageTaskType, setImageTaskType] = useState<ImageTaskType>("question");
-  const [workCheckMaxMarks, setWorkCheckMaxMarks] = useState<number>(4);
+  const [workCheckMaxMarks, setWorkCheckMaxMarks] = useState<number>(
+    tutorPrefs.defaultWorkCheckMarks,
+  );
   const [sending, setSending] = useState(false);
+  const [deletingChat, setDeletingChat] = useState(false);
   const [loadingConv, setLoadingConv] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expandedHints, setExpandedHints] = useState<Record<string, boolean>>({});
@@ -125,12 +133,13 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [formulasOpen, setFormulasOpen] = useState(false);
-  const [useHistory, setUseHistory] = useState(true);
+  const [useHistory, setUseHistory] = useState(tutorPrefs.defaultUseHistory);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const optionsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const deletedConvIdsRef = useRef<Set<string>>(new Set());
 
   const handleVoiceTranscript = useCallback(
     (transcript: string) => {
@@ -272,10 +281,48 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
 
   // Sync deep-link conversationId / new chat trigger from AppShell sidebar.
   useEffect(() => {
-    if (urlConvId && urlConvId !== activeConversationId) {
+    if (
+      urlConvId &&
+      urlConvId !== activeConversationId &&
+      !deletedConvIdsRef.current.has(urlConvId)
+    ) {
       void loadConversation(urlConvId);
     }
   }, [urlConvId, activeConversationId, loadConversation]);
+
+  // Immediately clear the open chat if it (or all chats) gets deleted from sidebar/settings.
+  useEffect(() => {
+    const onDeleted = (event: Event) => {
+      const deletedId = (event as CustomEvent<{ id: string | null }>).detail?.id ?? null;
+      if (deletedId) {
+        deletedConvIdsRef.current.add(deletedId);
+      }
+      if (
+        deletedId === null ||
+        deletedId === activeConversationId ||
+        deletedId === urlConvId
+      ) {
+        setActiveConversationId(null);
+        setMessages([]);
+        setDraft("");
+        setError(null);
+        setSelectedImage(null);
+        if (imagePreviewUrl) {
+          URL.revokeObjectURL(imagePreviewUrl);
+          setImagePreviewUrl(null);
+        }
+        const next = new URLSearchParams(searchParams);
+        next.delete("conversationId");
+        next.delete("new");
+        next.delete("prompt");
+        setSearchParams(next, { replace: true });
+      }
+    };
+    window.addEventListener("gyaana:conversation-deleted", onDeleted);
+    return () => {
+      window.removeEventListener("gyaana:conversation-deleted", onDeleted);
+    };
+  }, [activeConversationId, urlConvId, imagePreviewUrl, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!urlNew) return;
@@ -449,6 +496,10 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
         });
         if (resp.conversation_id) {
           setActiveConversationId(resp.conversation_id);
+          const next = new URLSearchParams(searchParams);
+          next.set("conversationId", resp.conversation_id);
+          next.delete("new");
+          setSearchParams(next, { replace: true });
         }
         setMessages((prev) => [
           ...prev,
@@ -506,6 +557,10 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
         use_history: useHistory,
       });
       setActiveConversationId(resp.conversation_id);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set("conversationId", resp.conversation_id);
+      nextParams.delete("new");
+      setSearchParams(nextParams, { replace: true });
       setMessages((prev) => [
         ...prev,
         {
@@ -541,12 +596,35 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
     setMessages([]);
     setDraft("");
     setError(null);
+    setMode(tutorPrefs.defaultMode);
+    setUseHistory(tutorPrefs.defaultUseHistory);
+    setWorkCheckMaxMarks(tutorPrefs.defaultWorkCheckMarks);
     clearImage();
     const next = new URLSearchParams(searchParams);
     next.delete("conversationId");
     next.delete("new");
     next.delete("prompt");
     setSearchParams(next, { replace: true });
+  };
+
+  const handleDeleteActiveChat = async () => {
+    if (!activeConversationId || deletingChat) return;
+    const targetId = activeConversationId;
+    setDeletingChat(true);
+    try {
+      await tutorApi.deleteConversation(targetId);
+      deletedConvIdsRef.current.add(targetId);
+      showToast("Conversation deleted.", "success");
+      handleNewChat();
+      notifySidebarConversations();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not delete conversation.",
+        "error",
+      );
+    } finally {
+      setDeletingChat(false);
+    }
   };
 
   return (
@@ -601,6 +679,24 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span className="hidden md:inline">New chat</span>
           </button>
+
+          {activeConversationId && (
+            <button
+              type="button"
+              onClick={() => void handleDeleteActiveChat()}
+              disabled={deletingChat}
+              className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant hover:border-error/40 hover:bg-error-container/50 hover:text-error disabled:opacity-50 transition-colors cursor-pointer"
+              title="Delete this conversation"
+              aria-label="Delete this conversation"
+            >
+              {deletingChat ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden xl:inline">Delete</span>
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -770,28 +866,21 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
             </div>
           ) : messages.length === 0 ? (
             <div className="py-12 sm:py-16 text-center space-y-5">
-              <div className="inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary-subtle to-accent-subtle border border-outline-variant/80 shadow-sm mx-auto">
-                <GyaanaGuruLogo className="w-10 h-10" />
+              <div className="inline-flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-primary-subtle to-accent-subtle border border-outline-variant/80 shadow-sm mx-auto">
+                <GyaanaGuruLogo className="w-9 h-9" />
               </div>
-              <div className="space-y-2">
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">
-                  Ask Gyaana anything in {activeSubject?.name ?? "your syllabus"}
-                </h2>
-                <p className="font-editorial text-base text-on-surface-variant max-w-lg mx-auto leading-relaxed">
-                  {mode === "learn"
-                    ? "Learn Mode guides you step by step with intuition, Nepali examples, and hints before revealing the full answer."
-                    : "Solve Mode shows crisp, textbook-style worked steps, display equations, final answer, and verification."}
-                </p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-2 pt-2 max-w-2xl mx-auto">
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
+                Ask anything in {activeSubject?.name ?? "your syllabus"}
+              </h2>
+              <div className="flex flex-wrap justify-center gap-2 max-w-xl mx-auto">
                 {STARTER_PROMPTS.map((starter) => (
                   <button
-                    key={starter}
+                    key={starter.label}
                     type="button"
-                    onClick={() => void handleSend(undefined, starter)}
+                    onClick={() => void handleSend(undefined, starter.prompt)}
                     className="rounded-full border border-outline-variant bg-surface px-4 py-2 text-xs font-semibold text-on-surface hover:border-secondary hover:text-primary shadow-sm transition-all cursor-pointer"
                   >
-                    {starter}
+                    {starter.label}
                   </button>
                 ))}
               </div>
@@ -1186,7 +1275,7 @@ export function TutorPanel({ fullHeight = false }: { fullHeight?: boolean } = {}
                       </div>
                     )}
 
-                    {msgIdx === messages.length - 1 && !sending && (
+                    {tutorPrefs.showFollowUpChips && msgIdx === messages.length - 1 && !sending && (
                       <div className="pt-3 border-t border-outline-variant/60 flex flex-wrap gap-2 print:hidden">
                         {[
                           {

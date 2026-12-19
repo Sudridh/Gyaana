@@ -28,6 +28,7 @@ import type {
 } from "../api/types";
 import { FormulaSheetDrawer } from "../components/FormulaSheetDrawer";
 import { InlineMathText } from "../components/FormattedContent";
+import { InfoTip, MetricChip } from "../components/VisualCues";
 import { useAuth } from "../context/AuthContext";
 
 const QUESTION_TYPE_OPTIONS: Array<{ value: QuestionType; label: string }> = [
@@ -289,16 +290,18 @@ export function PracticeQuizzesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT: Quiz Configurator */}
         <aside className="lg:col-span-4 rounded-3xl bg-surface/95 border border-outline-variant/85 p-6 shadow-sm space-y-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface">
-                {configTab === "exam" ? "NEB Exam Simulator" : "Configure quiz"}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-lg font-bold tracking-tight text-on-surface">
+                {configTab === "exam" ? "NEB Exam Simulator" : "Custom Quiz"}
               </h2>
-              <p className="text-xs text-on-surface-variant mt-0.5">
-                {configTab === "exam"
-                  ? "Authentic Group A/B/C paper structure inspired by NEB & Old is Gold."
-                  : "Tailor grade-aligned questions to target specific NEB chapters and topics."}
-              </p>
+              <InfoTip
+                text={
+                  configTab === "exam"
+                    ? "Group A/B/C paper structure modeled after NEB & Old is Gold."
+                    : "Generate grade-aligned questions for any chapter or topic."
+                }
+              />
             </div>
             <button
               type="button"
@@ -359,16 +362,16 @@ export function PracticeQuizzesPage() {
                             : "border-outline-variant bg-surface-container-low/60 hover:border-secondary/50"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-xs font-extrabold text-on-surface">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="font-display text-xs font-bold text-on-surface">
                             {bp.short_label}
                           </span>
-                          <span className="rounded-full bg-surface border border-outline-variant/70 px-2 py-0.5 text-[10px] font-bold text-primary">
-                            {bp.full_marks} marks · {bp.duration_minutes}m
-                          </span>
+                          <MetricChip value={`${bp.full_marks}m`} tone="primary" />
                         </div>
-                        <div className="text-[11px] text-on-surface-variant mt-1">
-                          {bp.target_grades} · {bp.total_questions} Qs · Pass {bp.pass_percentage}%
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <MetricChip value={`${bp.total_questions} Qs`} tone="neutral" />
+                          <MetricChip value={`${bp.duration_minutes} min`} tone="neutral" />
+                          <MetricChip value={`Pass ${bp.pass_percentage}%`} tone="accent" />
                         </div>
                       </button>
                     );

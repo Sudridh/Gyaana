@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  Compass,
   Globe,
   Home,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Trash2,
   X,
 } from "lucide-react";
 import { tutorApi } from "../api/client";
@@ -24,21 +26,24 @@ import {
   type PreferredLanguage,
 } from "../api/types";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { AppearanceMenu } from "./AppearanceMenu";
 import { GyaanaGuruLogo } from "./GyaanaIcons";
-import { ProfileModal } from "./ProfileModal";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: LayoutDashboard },
+  { to: "/roadmap", label: "Exam Roadmap", icon: Compass },
   { to: "/tutor", label: "AI Tutor", icon: MessageSquareText },
   { to: "/lab", label: "Visual Lab", icon: Atom },
   { to: "/quizzes", label: "Practice & Quizzes", icon: ClipboardCheck },
 ];
 
 function getPageTitle(pathname: string): string {
+  if (pathname.startsWith("/roadmap")) return "Final Exam Roadmap";
   if (pathname.startsWith("/tutor")) return "AI Tutor";
   if (pathname.startsWith("/lab")) return "Visual Concept Lab";
   if (pathname.startsWith("/quizzes")) return "Practice & Quizzes";
+  if (pathname.startsWith("/settings")) return "Settings";
   return "Home";
 }
 
@@ -52,14 +57,15 @@ function isHomeActive(pathname: string): boolean {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { student, health, logout, setPreferredLanguage } = useAuth();
+  const { showToast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [updatingLang, setUpdatingLang] = useState(false);
   const [tutorHistoryOpen, setTutorHistoryOpen] = useState(false);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
 
   const activeConvId = new URLSearchParams(location.search).get("conversationId");
 
@@ -115,6 +121,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   const handleSelectChat = (convId: string) => {
     setMobileOpen(false);
     navigate(`/tutor?conversationId=${convId}`);
+  };
+
+  const handleDeleteChat = async (convId: string) => {
+    if (deletingConvId) return;
+    setDeletingConvId(convId);
+    try {
+      await tutorApi.deleteConversation(convId);
+      setConversations((prev) => prev.filter((c) => c.id !== convId));
+      showToast("Conversation deleted.", "success");
+      window.dispatchEvent(
+        new CustomEvent("gyaana:conversation-deleted", { detail: { id: convId } }),
+      );
+      window.dispatchEvent(new Event("gyaana:conversations-updated"));
+      if (location.pathname.startsWith("/tutor") && activeConvId === convId) {
+        navigate("/tutor", { replace: true });
+      }
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not delete conversation.",
+        "error",
+      );
+    } finally {
+      setDeletingConvId(null);
+    }
   };
 
   const renderSidebarContent = (isMobile = false) => {
@@ -247,22 +277,39 @@ export function AppShell({ children }: { children: ReactNode }) {
                         const isSelected =
                           location.pathname.startsWith("/tutor") && activeConvId === conv.id;
                         return (
-                          <button
+                          <div
                             key={conv.id}
-                            type="button"
-                            onClick={() => handleSelectChat(conv.id)}
-                            className={`w-full text-left rounded-xl px-2.5 py-1.5 transition-colors cursor-pointer ${
+                            className={`group flex items-center gap-1 rounded-xl pr-1 transition-colors ${
                               isSelected
                                 ? "bg-primary-subtle/90 text-primary font-semibold"
                                 : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                             }`}
-                            title={conv.title}
                           >
-                            <div className="text-xs truncate leading-snug">{conv.title}</div>
-                            <div className="text-[10px] opacity-75 capitalize">
-                              {conv.mode} · {conv.language}
-                            </div>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSelectChat(conv.id)}
+                              className="flex-1 min-w-0 text-left px-2.5 py-1.5 cursor-pointer"
+                              title={conv.title}
+                            >
+                              <div className="text-xs truncate leading-snug">{conv.title}</div>
+                              <div className="text-[10px] opacity-75 capitalize">
+                                {conv.mode} · {conv.language}
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDeleteChat(conv.id);
+                              }}
+                              disabled={deletingConvId === conv.id}
+                              aria-label={`Delete conversation ${conv.title}`}
+                              title="Delete conversation"
+                              className="shrink-0 p-1.5 rounded-lg opacity-65 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 text-on-surface-variant hover:text-error hover:bg-error-container/50 transition-all cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         );
                       })
                     )}
@@ -296,20 +343,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Home className="w-4 h-4 shrink-0" />
             {showLabels && <span>Overview / Home</span>}
           </NavLink>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              setProfileOpen(true);
-            }}
+          <NavLink
+            to="/settings"
+            onClick={() => setMobileOpen(false)}
             className={`flex w-full items-center ${
               showLabels ? "px-3.5" : "justify-center px-2.5"
-            } gap-3 rounded-full py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer`}
-            title={!showLabels ? "Profile & goals" : undefined}
+            } gap-3 rounded-full py-2 text-xs font-semibold transition-colors ${
+              location.pathname.startsWith("/settings")
+                ? "bg-primary-subtle text-primary border border-primary/20"
+                : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            }`}
+            title={!showLabels ? "Settings" : undefined}
           >
             <Settings className="w-4 h-4 shrink-0" />
-            {showLabels && <span>Profile &amp; goals</span>}
-          </button>
+            {showLabels && <span>Settings</span>}
+          </NavLink>
           <button
             type="button"
             onClick={logout}
@@ -420,9 +468,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <button
               type="button"
-              onClick={() => setProfileOpen(true)}
+              onClick={() => navigate("/settings")}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container text-xs font-extrabold border border-primary/20 shadow-sm hover:ring-2 hover:ring-secondary/40 transition cursor-pointer"
-              title="Student profile"
+              title="Open Settings"
             >
               {initials}
             </button>
@@ -431,8 +479,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="flex-1 min-w-0">{children}</main>
       </div>
-
-      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }

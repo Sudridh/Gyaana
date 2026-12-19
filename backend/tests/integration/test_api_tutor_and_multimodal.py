@@ -172,3 +172,59 @@ async def test_multimodal_check_my_work_neb_step_marking(
         data={"task_type": "magic_grade"},
     )
     assert invalid.status_code == 400
+
+
+async def test_delete_single_and_all_conversations_with_isolation(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    headers_a, _ = await register_and_create_student(
+        client, curriculum_refs, email="student_a_del@gyaana.edu.np"
+    )
+    headers_b, _ = await register_and_create_student(
+        client, curriculum_refs, email="student_b_del@gyaana.edu.np"
+    )
+
+    conv_a1 = (
+        await client.post(
+            "/api/v1/tutor/chat",
+            headers=headers_a,
+            json={"message": "What is inertia?", "mode": "learn", "language": "en"},
+        )
+    ).json()["conversation_id"]
+    conv_a2 = (
+        await client.post(
+            "/api/v1/tutor/chat",
+            headers=headers_a,
+            json={"message": "What is torque?", "mode": "learn", "language": "en"},
+        )
+    ).json()["conversation_id"]
+    conv_b1 = (
+        await client.post(
+            "/api/v1/tutor/chat",
+            headers=headers_b,
+            json={"message": "What is momentum?", "mode": "learn", "language": "en"},
+        )
+    ).json()["conversation_id"]
+
+    # Student B cannot delete Student A's conversation.
+    forbid = await client.delete(f"/api/v1/tutor/conversations/{conv_a1}", headers=headers_b)
+    assert forbid.status_code == 403
+
+    # Student A deletes one conversation.
+    del_one = await client.delete(f"/api/v1/tutor/conversations/{conv_a1}", headers=headers_a)
+    assert del_one.status_code == 204
+    missing = await client.get(f"/api/v1/tutor/conversations/{conv_a1}", headers=headers_a)
+    assert missing.status_code == 404
+
+    list_a = (await client.get("/api/v1/tutor/conversations", headers=headers_a)).json()
+    assert [c["id"] for c in list_a] == [conv_a2]
+
+    # Student A clears all remaining conversations without affecting Student B.
+    del_all = await client.delete("/api/v1/tutor/conversations", headers=headers_a)
+    assert del_all.status_code == 200
+    assert del_all.json()["deleted_count"] == 1
+    assert (await client.get("/api/v1/tutor/conversations", headers=headers_a)).json() == []
+
+    # Student B's conversation is still intact.
+    still_b = await client.get(f"/api/v1/tutor/conversations/{conv_b1}", headers=headers_b)
+    assert still_b.status_code == 200

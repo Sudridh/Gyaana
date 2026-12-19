@@ -8,7 +8,6 @@ import {
   RotateCcw,
   Sigma,
   Sliders,
-  Sparkles,
 } from "lucide-react";
 import type { PreferredLanguage } from "../api/types";
 
@@ -33,25 +32,14 @@ export function VisualConceptLab({
           : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8"
       }
     >
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-accent-subtle text-on-accent-container border border-accent/30 mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-accent" />
-            <span>Interactive Visual Concept Lab · &ldquo;See&rdquo; Mode</span>
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-on-surface">
-            {language === "ne"
-              ? "भौतिकशास्त्र र क्याल्कुलस प्रत्यक्ष अनुभव गर्नुहोस्"
-              : "Feel the physics & calculus before memorizing formulas."}
-          </h2>
-          <p className="font-editorial text-on-surface-variant mt-1.5 text-base sm:text-lg max-w-2xl">
-            {language === "ne"
-              ? "बल, पिण्ड, घर्षण र समाकलनको सीमाहरू तानेर NEB पाठ्यक्रमका अवधारणाहरू तुरुन्तै बुझ्नुहोस्।"
-              : "Drag sliders and curve bounds to see live force vectors, acceleration, slopes, and shaded areas aligned with NEB Grade 11–12."}
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-on-surface">
+          {language === "ne"
+            ? "दृश्य प्रयोगशाला"
+            : "Visual Concept Lab"}
+        </h2>
 
-        <div className="inline-flex p-1 rounded-full bg-surface-container border border-outline-variant self-start md:self-auto">
+        <div className="inline-flex p-1 rounded-full bg-surface-container border border-outline-variant self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveLab("physics")}
