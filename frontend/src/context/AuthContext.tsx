@@ -40,7 +40,7 @@ interface AuthContextValue {
   updateStudentProfile: (payload: StudentUpdateRequest) => Promise<StudentProfile>;
   setPreferredLanguage: (language: PreferredLanguage) => Promise<void>;
   startDemoStudent: () => Promise<void>;
-  startDemoWithProgress: () => Promise<void>;
+  startDemoWithProgress: (grade?: 11 | 12) => Promise<void>;
   refreshStudent: () => Promise<void>;
   logout: () => void;
 }
@@ -224,13 +224,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStudent(profile);
   }, [grades, loadCurriculumAndHealth]);
 
-  const startDemoWithProgress = useCallback(async () => {
-    const authResp = await authApi.demoWithProgress();
-    setStoredToken(authResp.access_token);
-    setToken(authResp.access_token);
-    setUser(authResp.user);
-    await hydrateSession(authResp.access_token);
-  }, [hydrateSession]);
+  const startDemoWithProgress = useCallback(
+    async (grade: 11 | 12 = 12) => {
+      const authResp = await authApi.demoWithProgress(grade);
+      setStoredToken(authResp.access_token);
+      setToken(authResp.access_token);
+      setUser(authResp.user);
+      await hydrateSession(authResp.access_token);
+    },
+    [hydrateSession],
+  );
 
   const logout = useCallback(() => {
     setStoredToken(null);

@@ -132,6 +132,7 @@ GRADE_12_PHYSICS = SubjectRoadmapBlueprint(
                 "Mixing RMS vs peak voltage/current in AC power calculations (P = V_rms I_rms cos φ).",
             ),
             matching_topic_slugs=("electromagnetism-circuits", "ac-circuits-resonance"),
+            visual_lab_available=True,
             tutor_prompt_seed="Give me a high-yield NEB Grade 12 Physics revision breakdown of Electricity & Magnetism (Kirchhoff's laws, Potentiometer, and LCR resonance).",
         ),
         RoadmapUnitBlueprint(
@@ -188,6 +189,7 @@ GRADE_12_PHYSICS = SubjectRoadmapBlueprint(
                 "Wrong sign in Doppler's formula when source moves toward vs away from observer.",
             ),
             matching_topic_slugs=("wave-optics-interference",),
+            visual_lab_available=True,
             tutor_prompt_seed="Explain NEB Grade 12 Wave & Optics essentials: Young's Double Slit Experiment, Diffraction Grating, and Organ Pipe harmonics.",
         ),
         RoadmapUnitBlueprint(
@@ -237,6 +239,7 @@ GRADE_12_PHYSICS = SubjectRoadmapBlueprint(
                 "Mixing up sign convention for work done BY the gas (+W) vs ON the gas (-W).",
             ),
             matching_topic_slugs=("thermodynamics-laws",),
+            visual_lab_available=True,
             tutor_prompt_seed="Review NEB Grade 12 First and Second Laws of Thermodynamics, Cp - Cv = R proof, and Carnot engine efficiency numericals.",
         ),
     ),
@@ -309,6 +312,7 @@ GRADE_12_CHEMISTRY = SubjectRoadmapBlueprint(
                 "Using natural log (ln) instead of log10 when applying the 2.303 factor in kinetics/Nernst equations.",
             ),
             matching_topic_slugs=("volumetric-ionic-equilibrium", "chemical-kinetics-electrochem"),
+            visual_lab_available=True,
             tutor_prompt_seed="Walk me through NEB Grade 12 Physical Chemistry numericals: Volumetric titration, First-order kinetics, and Nernst equation.",
         ),
         RoadmapUnitBlueprint(
@@ -906,6 +910,7 @@ GRADE_11_PHYSICS = SubjectRoadmapBlueprint(
             examiner_traps=(
                 "Using Celsius instead of Kelvin in Stefan's law (E ∝ T^4) and gas law problems.",
             ),
+            visual_lab_available=True,
             tutor_prompt_seed="Review NEB Grade 11 Heat & Kinetic Theory of Gases derivations and calorimetry numericals.",
         ),
         RoadmapUnitBlueprint(
@@ -992,6 +997,7 @@ GRADE_11_CHEMISTRY = SubjectRoadmapBlueprint(
                 "chemical-bonding-vsepr",
                 "chemical-equilibrium",
             ),
+            visual_lab_available=True,
             tutor_prompt_seed="Review NEB Grade 11 General & Physical Chemistry: Stoichiometry, Quantum Numbers, VSEPR Bonding, and Chemical Equilibrium.",
         ),
         RoadmapUnitBlueprint(

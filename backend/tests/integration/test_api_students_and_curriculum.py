@@ -231,3 +231,26 @@ async def test_demo_with_progress_populates_real_analytics(
 
     recs = (await client.get("/api/v1/recommendations", headers=headers)).json()
     assert any("si unit error" in r["reason"] for r in recs)
+
+
+async def test_demo_with_progress_grade_12_populates_board_analytics_and_roadmap(
+    client: httpx.AsyncClient,
+) -> None:
+    resp = await client.post("/api/v1/auth/demo-with-progress?grade=12")
+    assert resp.status_code == 201, resp.text
+    headers = {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+    overview = (await client.get("/api/v1/progress/overview", headers=headers)).json()
+    assert overview["total_assessments_completed"] == 3
+    assert overview["has_sufficient_data"] is True
+    assert overview["recommendations_pending"] >= 2
+
+    weaknesses = (await client.get("/api/v1/progress/weaknesses", headers=headers)).json()
+    weak_titles = {t["topic_title"] for t in weaknesses["weak_topics"]}
+    assert "Alternating Currents & LCR Resonance" in weak_titles
+
+    roadmap = (await client.get("/api/v1/roadmap", headers=headers)).json()
+    assert roadmap["grade_number"] == 12
+    assert roadmap["active_subject"]["subject_code"] == "PHY-12"
+    assert roadmap["active_subject"]["readiness_pct"] > 25
+    assert roadmap["highest_roi_next"]["unit_slug"] == "electricity-magnetism"

@@ -100,12 +100,14 @@ export function AuthOnboardingPage() {
     }
   };
 
-  const handleDemo = async (withProgress: boolean) => {
+  const handleDemo = async (mode: "g12" | "g11" | "fresh") => {
     setBusy(true);
     setError(null);
     try {
-      if (withProgress) {
-        await startDemoWithProgress();
+      if (mode === "g12") {
+        await startDemoWithProgress(12);
+      } else if (mode === "g11") {
+        await startDemoWithProgress(11);
       } else {
         await startDemoStudent();
       }
@@ -423,7 +425,7 @@ export function AuthOnboardingPage() {
                 <button
                   type="button"
                   disabled={busy || Boolean(backendError)}
-                  onClick={() => void handleDemo(true)}
+                  onClick={() => void handleDemo("g12")}
                   className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-accent/40 bg-accent-subtle text-on-accent-container px-5 py-3 text-sm font-bold hover:bg-accent-container/60 disabled:opacity-60 shadow-sm transition-all cursor-pointer"
                 >
                   {busy ? (
@@ -431,16 +433,26 @@ export function AuthOnboardingPage() {
                   ) : (
                     <Sparkles className="w-4 h-4 text-accent" />
                   )}
-                  Demo with Sample Progress
+                  Grade 12 NEB Board Demo (With Progress)
                 </button>
-                <button
-                  type="button"
-                  disabled={busy || Boolean(backendError)}
-                  onClick={() => void handleDemo(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant px-4 py-2.5 text-xs font-semibold hover:text-on-surface hover:bg-surface-container disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  Start Fresh Grade 11 Demo (0 quizzes)
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || Boolean(backendError)}
+                    onClick={() => void handleDemo("g11")}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant px-3 py-2 text-[11px] font-semibold hover:text-on-surface hover:bg-surface-container disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    Grade 11 Demo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || Boolean(backendError)}
+                    onClick={() => void handleDemo("fresh")}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low text-on-surface-variant px-3 py-2 text-[11px] font-semibold hover:text-on-surface hover:bg-surface-container disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    Fresh Account
+                  </button>
+                </div>
               </div>
 
               <div className="relative flex items-center mb-5">

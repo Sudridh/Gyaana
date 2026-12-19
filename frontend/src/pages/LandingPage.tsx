@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Atom,
   BookOpen,
   Camera,
   CheckCircle2,
+  ClipboardCheck,
+  Compass,
   GitBranch,
   GraduationCap,
   Lightbulb,
@@ -128,7 +131,7 @@ export function LandingPage() {
     }
     setLaunchingDemo(true);
     try {
-      await startDemoWithProgress();
+      await startDemoWithProgress(12);
       navigate("/");
     } catch (err) {
       showToast(
@@ -273,8 +276,8 @@ export function LandingPage() {
               </h1>
 
               <p className="font-editorial text-base sm:text-lg leading-relaxed text-on-surface-variant max-w-lg">
-                Handwritten step-marking, interactive Physics &amp; Calculus labs, and NEB mock
-                exams in English &amp;{" "}
+                6 live Physics &amp; Calculus labs, Grade 12 NEB 75-mark roadmaps, handwritten
+                step-marking, and mock exams in English &amp;{" "}
                 <span className="font-devanagari font-medium text-on-surface">
                   नेपाली
                 </span>
@@ -293,7 +296,7 @@ export function LandingPage() {
                   ) : (
                     <Sparkles className="w-4 h-4" />
                   )}
-                  <span>{student ? "Open Dashboard" : "Try Sample Demo"}</span>
+                  <span>{student ? "Open Dashboard" : "Try Grade 12 Board Demo"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
@@ -306,18 +309,24 @@ export function LandingPage() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 pt-5 border-t border-outline-variant">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-outline-variant">
                 <div className="border-l-2 border-primary pl-3">
                   <div className="font-display text-lg font-extrabold text-on-surface">
-                    Gr 8–12
+                    6 Labs
                   </div>
-                  <div className="text-xs text-on-surface-variant">SEE &amp; NEB aligned</div>
+                  <div className="text-xs text-on-surface-variant">60fps STEM studio</div>
                 </div>
                 <div className="border-l-2 border-accent pl-3">
                   <div className="font-display text-lg font-extrabold text-on-surface">
-                    2 Modes
+                    75m Blueprint
                   </div>
-                  <div className="text-xs text-on-surface-variant">Learn vs Solve AI</div>
+                  <div className="text-xs text-on-surface-variant">NEB Gr 12 Roadmap</div>
+                </div>
+                <div className="border-l-2 border-rose-500 pl-3">
+                  <div className="font-display text-lg font-extrabold text-on-surface">
+                    Step-Marking
+                  </div>
+                  <div className="text-xs text-on-surface-variant">Check My Work AI</div>
                 </div>
                 <div className="border-l-2 border-warning pl-3">
                   <div className="font-display text-lg font-extrabold text-on-surface">
@@ -806,110 +815,171 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 3-COLUMN FEATURE BENTO */}
+      {/* 4-CARD FEATURE SHOWCASE */}
       <section id="features" className="py-16 sm:py-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-10">
           <span className="text-xs font-bold uppercase tracking-wider text-primary">
-            Designed for Real Understanding
+            Closed-Loop NEB Platform
           </span>
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-on-surface mt-2">
-            Everything a Nepali student needs, minus the clutter.
+            Plan, visualize, practise, and prove mastery.
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Bento 1: Learn vs Solve Mode */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Card 1: 6-Simulation Visual Lab Studio */}
           <div className="rounded-3xl bg-surface border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-5">
             <div className="space-y-3">
-              <div className="inline-flex p-1 rounded-full bg-surface-container border border-outline-variant">
-                <button
-                  type="button"
-                  onClick={() => setBentoMode("learn")}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                    bentoMode === "learn"
-                      ? "bg-accent text-white"
-                      : "text-on-surface-variant"
-                  }`}
-                >
-                  Learn Mode
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBentoMode("solve")}
-                  className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                    bentoMode === "solve"
-                      ? "bg-primary text-on-primary"
-                      : "text-on-surface-variant"
-                  }`}
-                >
-                  Solve Mode
-                </button>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex p-2.5 rounded-2xl bg-accent-subtle text-accent">
+                  <Atom className="w-5 h-5" />
+                </span>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono-math bg-surface-container text-on-surface-variant">
+                  60fps · Zero LLM Cost
+                </span>
               </div>
               <h3 className="font-display text-xl font-bold text-on-surface">
-                Two purposeful tutoring modes
+                6-Simulation Visual Lab Studio
               </h3>
               <p className="text-sm text-on-surface-variant leading-relaxed">
+                Hands-on Physics, Calculus, and Chemistry sandboxes with live oscilloscopes,
+                challenge missions, and 1-click AI Tutor transfer.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: "LCR Resonance", sim: "lcr" },
+                { label: "Double Slit", sim: "optics" },
+                { label: "Calculus Studio", sim: "calculus" },
+                { label: "Projectile Arena", sim: "projectile" },
+              ].map((lab) => (
+                <button
+                  key={lab.sim}
+                  type="button"
+                  onClick={() => navigate(`/lab?sim=${lab.sim}`)}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-container-low border border-outline-variant text-on-surface hover:border-accent/50 hover:text-accent transition cursor-pointer"
+                >
+                  {lab.label} →
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Card 2: NEB Final Exam Roadmap */}
+          <div className="rounded-3xl bg-surface border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex p-2.5 rounded-2xl bg-primary-subtle text-primary">
+                  <Compass className="w-5 h-5" />
+                </span>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono-math bg-primary-subtle/70 text-primary">
+                  Gr 10 · 11 · 12
+                </span>
+              </div>
+              <h3 className="font-display text-xl font-bold text-on-surface">
+                NEB Final Exam Roadmap
+              </h3>
+              <p className="text-sm text-on-surface-variant leading-relaxed">
+                Official 75-mark CDC blueprints, 27/75 pass-safety tracking, adaptive 14/30/60d
+                phases, and on-demand 7-day AI plans.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between text-xs font-mono-math">
+              <span className="font-semibold text-on-surface">
+                Electricity &amp; Magnetism · 21/75m
+              </span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                Highest ROI
+              </span>
+            </div>
+          </div>
+
+          {/* Card 3: Check My Work & Multimodal AI Tutor */}
+          <div className="rounded-3xl bg-surface border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2">
+                  <span className="p-2.5 rounded-2xl bg-primary-subtle text-primary">
+                    <Camera className="w-5 h-5" />
+                  </span>
+                  <span className="p-2.5 rounded-2xl bg-accent-subtle text-accent">
+                    <Mic className="w-5 h-5" />
+                  </span>
+                </div>
+                <div className="inline-flex p-1 rounded-full bg-surface-container border border-outline-variant">
+                  <button
+                    type="button"
+                    onClick={() => setBentoMode("learn")}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                      bentoMode === "learn"
+                        ? "bg-accent text-white"
+                        : "text-on-surface-variant"
+                    }`}
+                  >
+                    Learn
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBentoMode("solve")}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                      bentoMode === "solve"
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant"
+                    }`}
+                  >
+                    Solve
+                  </button>
+                </div>
+              </div>
+              <h3 className="font-display text-xl font-bold text-on-surface">
+                Check My Work &amp; Multimodal AI Tutor
+              </h3>
+              <p className="text-sm text-on-surface-variant leading-relaxed">
+                Snap handwritten solutions for NEB partial step-marking, speak in EN/नेपाली,
+                or ground answers in your own uploaded PDF Study Library.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 text-xs font-mono-math text-on-surface flex items-center justify-between gap-2">
+              <span className="truncate">
                 {bentoMode === "learn"
-                  ? "Guided hints and Nepali analogies before the answer."
-                  : "Clean step-by-step formulas, SI units, and verification."}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 text-xs font-mono-math text-on-surface">
-              {bentoMode === "learn"
-                ? "Hint 1: Subtract friction f from F before dividing by m..."
-                : "F_net = 26 − 6 = 20 N → a = 20 / 4 = 5.0 m/s² ✓"}
+                  ? "Hint 1: Convert 500 g → 0.5 kg before F = ma"
+                  : "NEB Step Score: 2.5 / 4 · SI unit missed line 3"}
+              </span>
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-accent-subtle text-accent font-bold text-[10px]">
+                RAG
+              </span>
             </div>
           </div>
 
-          {/* Bento 2: Multimodal Photo + Voice Solver */}
+          {/* Card 4: NEB / Old is Gold Exam Simulator & Mastery Map */}
           <div className="rounded-3xl bg-surface border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-5">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2">
-                <span className="p-2.5 rounded-2xl bg-primary-subtle text-primary">
-                  <Camera className="w-5 h-5" />
-                </span>
-                <span className="p-2.5 rounded-2xl bg-accent-subtle text-accent">
-                  <Mic className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2">
+                  <span className="p-2.5 rounded-2xl bg-error-container text-on-error-container">
+                    <GitBranch className="w-5 h-5" />
+                  </span>
+                  <span className="p-2.5 rounded-2xl bg-warning-container/70 text-on-warning-container">
+                    <ClipboardCheck className="w-5 h-5" />
+                  </span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold font-mono-math bg-surface-container text-on-surface-variant">
+                  Group A / B / C
                 </span>
               </div>
               <h3 className="font-display text-xl font-bold text-on-surface">
-                Photo, voice &amp; live PDF RAG
+                Old is Gold Exam Sim &amp; Mastery Map
               </h3>
               <p className="text-sm text-on-surface-variant leading-relaxed">
-                Snap rough work for NEB step-marking, speak in EN/नेपाली, or ask your own PDFs.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-              <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">
-                JPEG / PNG / WebP
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">
-                EXIF-stripped
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">
-                PyMuPDF RAG
-              </span>
-            </div>
-          </div>
-
-          {/* Bento 3: Prerequisite Weakness Detection */}
-          <div className="rounded-3xl bg-surface border border-outline-variant p-6 shadow-sm flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <span className="inline-flex p-2.5 rounded-2xl bg-error-container text-on-error-container">
-                <GitBranch className="w-5 h-5" />
-              </span>
-              <h3 className="font-display text-xl font-bold text-on-surface">
-                Deterministic grading &amp; gap mapping
-              </h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed">
-                Python-graded quizzes that trace weak scores back to prerequisite chapters.
+                Timed NEB paper simulations with A+–NG GPA grading and deterministic analytics
+                that trace weak scores back to prerequisite chapters.
               </p>
             </div>
             <div className="rounded-2xl bg-surface-container-low border border-outline-variant p-3.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-on-surface">
-                Work &amp; Energy → Newton&apos;s Laws
+                LCR Resonance → Electrical Circuits
               </span>
-              <span className="font-bold text-error">Check prereq</span>
+              <span className="font-bold text-error">Prereq gap</span>
             </div>
           </div>
         </div>
@@ -976,8 +1046,8 @@ export function LandingPage() {
             Ready to study smarter with Gyaana?
           </h2>
           <p className="font-editorial text-base text-on-surface-variant">
-            Launch the Grade 11 Science demo with real graded quizzes, live Gemini AI,
-            and interactive Physics &amp; Calculus visuals in one click.
+            Launch the Grade 12 Science Board Demo with real graded quizzes, NEB Exam Roadmap,
+            live Gemini AI, and 6 interactive STEM labs in one click.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
@@ -987,7 +1057,7 @@ export function LandingPage() {
               className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-secondary shadow-sm transition cursor-pointer"
             >
               {launchingDemo && <Loader2 className="w-4 h-4 animate-spin" />}
-              Try Sample Demo
+              Try Grade 12 Board Demo
               <ArrowRight className="w-4 h-4" />
             </button>
             <button

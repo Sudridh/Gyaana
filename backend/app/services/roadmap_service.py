@@ -84,11 +84,11 @@ class RoadmapService:
             matched_perfs = [
                 perf_by_slug[slug]
                 for slug in unit.matching_topic_slugs
-                if slug in perf_by_slug and perf_by_slug[slug].questions_attempted > 0
+                if slug in perf_by_slug and perf_by_slug[slug].attempts_count > 0
             ]
-            quiz_attempts = sum(p.questions_attempted for p in matched_perfs)
+            quiz_attempts = sum(p.attempts_count for p in matched_perfs)
             if quiz_attempts > 0:
-                total_correct = sum(p.questions_correct for p in matched_perfs)
+                total_correct = sum(p.correct_count for p in matched_perfs)
                 quiz_accuracy: float | None = round((total_correct / quiz_attempts) * 100.0, 1)
                 is_weak = any(
                     p.mastery_status in (MasteryStatus.WEAK, MasteryStatus.DEVELOPING)

@@ -1,6 +1,6 @@
 """Authentication routes (local dev/MVP auth + verified caller info)."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user, get_settings_dep
@@ -61,15 +61,16 @@ async def login(
     "/demo-with-progress",
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a Grade 11 Science demo student with real DB-graded quiz history (non-production only)",
+    summary="Create a Grade 11 or 12 Science demo student with real DB-graded quiz history (non-production only)",
 )
 async def demo_with_progress(
+    grade: int = Query(default=11, ge=11, le=12),
     session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings_dep),
 ) -> TokenResponse:
     if settings.app_env == "production" or settings.auth_mode == "supabase":
         raise ForbiddenError("Demo seeding endpoint is disabled in production/supabase mode.")
-    return await create_demo_student_with_progress(session, settings)
+    return await create_demo_student_with_progress(session, settings, grade_number=grade)
 
 
 @router.get(

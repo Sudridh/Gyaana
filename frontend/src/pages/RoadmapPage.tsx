@@ -78,6 +78,26 @@ const DAYS_OPTIONS = [
   { days: 60, label: "60d" },
 ];
 
+const UNIT_SIM_MAP: Record<string, string> = {
+  "electricity-magnetism": "lcr",
+  "wave-and-optics": "optics",
+  "heat-thermodynamics": "gas",
+  "heat-thermo-11": "gas",
+  "physical-chemistry-12": "gas",
+  "physical-general-chem-11": "gas",
+  "calculus-11": "calculus",
+  "calculus-12": "calculus",
+  "math-mechanics-12": "projectile",
+  "see-physics-mechanics-heat": "projectile",
+  "mechanics-11": "inclined",
+  "rotational-shm-fluids": "inclined",
+};
+
+function getLabPathForUnit(unitSlug: string): string {
+  const sim = UNIT_SIM_MAP[unitSlug];
+  return sim ? `/lab?sim=${sim}` : "/lab";
+}
+
 export function RoadmapPage() {
   const { student } = useAuth();
   const { showToast } = useToast();
@@ -429,7 +449,9 @@ export function RoadmapPage() {
               {roadmap.highest_roi_next.visual_lab_available && (
                 <button
                   type="button"
-                  onClick={() => navigate("/lab")}
+                  onClick={() =>
+                    navigate(getLabPathForUnit(roadmap.highest_roi_next!.unit_slug))
+                  }
                   className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-accent/50 hover:text-accent transition-colors cursor-pointer"
                 >
                   <Atom className="w-3.5 h-3.5" />
@@ -707,7 +729,7 @@ export function RoadmapPage() {
                                 {unit.visual_lab_available && (
                                   <button
                                     type="button"
-                                    onClick={() => navigate("/lab")}
+                                    onClick={() => navigate(getLabPathForUnit(unit.unit_slug))}
                                     className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-subtle/60 px-3.5 py-1.5 text-xs font-bold text-accent hover:bg-accent-subtle transition-colors cursor-pointer"
                                   >
                                     <Atom className="w-3.5 h-3.5" />

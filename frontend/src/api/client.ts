@@ -169,8 +169,8 @@ export const authApi = {
       token: null,
       body: JSON.stringify(payload),
     }),
-  demoWithProgress: () =>
-    request<TokenResponse>("/api/v1/auth/demo-with-progress", {
+  demoWithProgress: (grade: 11 | 12 = 12) =>
+    request<TokenResponse>(`/api/v1/auth/demo-with-progress?grade=${grade}`, {
       method: "POST",
       token: null,
     }),
