@@ -1,0 +1,409 @@
+"""Idempotent database seed script for NEB curriculum grades, subjects, chapters, topics, and objectives."""
+
+import asyncio
+import sys
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.core.config import get_settings  # noqa: E402
+from app.db.models.curriculum import (  # noqa: E402
+    Chapter,
+    CurriculumGrade,
+    LearningObjective,
+    Subject,
+    Topic,
+)
+from app.db.session import dispose_db, get_session_factory, init_db  # noqa: E402
+
+GRADES_DATA = [
+    {
+        "code": "grade-9",
+        "name": "Grade 9",
+        "grade_number": 9,
+        "description": "Secondary Level Grade 9 (NEB/CDC curriculum foundation).",
+        "available_streams": ["general"],
+    },
+    {
+        "code": "grade-10",
+        "name": "Grade 10 (SEE)",
+        "grade_number": 10,
+        "description": "Secondary Education Examination (SEE) preparation level.",
+        "available_streams": ["general"],
+    },
+    {
+        "code": "grade-11",
+        "name": "Grade 11",
+        "grade_number": 11,
+        "description": "NEB Higher Secondary Grade 11 across major academic streams.",
+        "available_streams": ["science", "management", "humanities", "education", "law"],
+    },
+    {
+        "code": "grade-12",
+        "name": "Grade 12",
+        "grade_number": 12,
+        "description": "NEB Grade 12 Board Examination level.",
+        "available_streams": ["science", "management", "humanities", "education", "law"],
+    },
+]
+
+SUBJECTS_DATA = [
+    # Grade 10
+    (
+        10,
+        "SCI-10",
+        "Science & Technology",
+        "general",
+        True,
+        "Integrated Physics, Chemistry, and Biology.",
+    ),
+    (10, "MATH-10", "Compulsory Mathematics", "general", True, "SEE core mathematics."),
+    # Grade 11 Science
+    (
+        11,
+        "PHY-11",
+        "Physics",
+        "science",
+        False,
+        "Mechanics, Heat, Optics, Electrostatics, and Modern Physics.",
+    ),
+    (
+        11,
+        "CHE-11",
+        "Chemistry",
+        "science",
+        False,
+        "General, Physical, Inorganic, and Organic Chemistry.",
+    ),
+    (
+        11,
+        "MATH-11",
+        "Mathematics",
+        "science",
+        False,
+        "Algebra, Trigonometry, Analytic Geometry, and Calculus.",
+    ),
+    (
+        11,
+        "CS-11",
+        "Computer Science",
+        "science",
+        False,
+        "Computer Systems, Programming in C, and Web Technology.",
+    ),
+    # Grade 11 Management
+    (
+        11,
+        "ACC-11",
+        "Accountancy",
+        "management",
+        False,
+        "Financial accounting fundamentals and journal/ledger entries.",
+    ),
+    (
+        11,
+        "ECO-11",
+        "Economics",
+        "management",
+        False,
+        "Microeconomics, demand-supply, and national income.",
+    ),
+    # Grade 12 Science
+    (
+        12,
+        "PHY-12",
+        "Physics",
+        "science",
+        False,
+        "Rotational Dynamics, Thermodynamics, Waves, Electromagnetism.",
+    ),
+    (
+        12,
+        "MATH-12",
+        "Mathematics",
+        "science",
+        False,
+        "Advanced Algebra, Vectors, Probability, and Calculus.",
+    ),
+]
+
+# Structure: (grade_num, subject_code, chapter_num, chapter_title, description, topics)
+# Each topic: (slug, title, description, prereq_slugs, objectives)
+CHAPTERS_DATA = [
+    (
+        11,
+        "PHY-11",
+        1,
+        "Mechanics",
+        "Kinematics, Newton's Laws of Motion, Work/Energy/Power, and Gravitation.",
+        [
+            (
+                "kinematics",
+                "Kinematics and Equations of Motion",
+                "Displacement, velocity, uniform acceleration, and equations of linear motion.",
+                [],
+                [
+                    (
+                        "PHY11-KIN-1",
+                        "Distinguish scalar and vector motion quantities.",
+                        "understand",
+                    ),
+                    (
+                        "PHY11-KIN-2",
+                        "Apply equations of motion for uniformly accelerated bodies.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "newtons-laws",
+                "Newton's Laws of Motion",
+                "Inertia, linear momentum, F_net = ma, and action-reaction pairs.",
+                ["kinematics"],
+                [
+                    (
+                        "PHY11-NLM-1",
+                        "State and explain Newton's three laws of motion using momentum.",
+                        "understand",
+                    ),
+                    (
+                        "PHY11-NLM-2",
+                        "Solve numerical problems using F_net = m*a with correct SI units.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "work-energy-power",
+                "Work, Energy, and Power",
+                "Work-energy theorem, kinetic and potential energy conservation, and power.",
+                ["newtons-laws"],
+                [
+                    (
+                        "PHY11-WEP-1",
+                        "Apply the work-energy theorem to linear motion problems.",
+                        "apply",
+                    ),
+                    (
+                        "PHY11-WEP-2",
+                        "Calculate mechanical energy conservation and power in SI units.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "gravitation",
+                "Gravitation",
+                "Universal law of gravitation, variation of g with altitude, and orbital motion basics.",
+                ["newtons-laws"],
+                [
+                    (
+                        "PHY11-GRV-1",
+                        "Apply Newton's law of universal gravitation to point masses.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        11,
+        "MATH-11",
+        1,
+        "Algebra and Trigonometry",
+        "Foundational algebra, quadratic equations, and trigonometric identities.",
+        [
+            (
+                "algebra",
+                "Algebra",
+                "Quadratic equations, discriminant analysis, indices, and factorization.",
+                [],
+                [
+                    (
+                        "MATH11-ALG-1",
+                        "Solve quadratic equations and classify roots using the discriminant.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "trigonometry",
+                "Trigonometry",
+                "Trigonometric ratios, fundamental identities, and standard angle evaluations.",
+                ["algebra"],
+                [
+                    (
+                        "MATH11-TRG-1",
+                        "Apply fundamental trigonometric identities to simplify expressions.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        11,
+        "MATH-11",
+        2,
+        "Calculus",
+        "Limits, differentiation rules, and introductory integration.",
+        [
+            (
+                "differentiation",
+                "Differentiation",
+                "Power, product, quotient, and chain rules with physical rate-of-change applications.",
+                ["algebra", "trigonometry"],
+                [
+                    (
+                        "MATH11-DIF-1",
+                        "Differentiate polynomial and composite functions accurately.",
+                        "apply",
+                    ),
+                ],
+            ),
+            (
+                "integration",
+                "Integration",
+                "Antiderivatives, power rule of integration, substitution basics, and definite integrals.",
+                ["algebra", "differentiation"],
+                [
+                    (
+                        "MATH11-INT-1",
+                        "Evaluate indefinite integrals including the constant of integration + C.",
+                        "apply",
+                    ),
+                ],
+            ),
+        ],
+    ),
+]
+
+
+async def seed_curriculum(session: AsyncSession) -> dict[str, int]:
+    """Idempotently seed NEB curriculum tables and return counts of newly created records."""
+    created = {"grades": 0, "subjects": 0, "chapters": 0, "topics": 0, "objectives": 0}
+    grade_by_num: dict[int, CurriculumGrade] = {}
+
+    for g_data in GRADES_DATA:
+        res = await session.execute(
+            select(CurriculumGrade).where(CurriculumGrade.grade_number == g_data["grade_number"])
+        )
+        grade = res.scalar_one_or_none()
+        if grade is None:
+            grade = CurriculumGrade(**g_data)
+            session.add(grade)
+            await session.flush()
+            created["grades"] += 1
+        grade_by_num[g_data["grade_number"]] = grade
+
+    subject_by_key: dict[tuple[int, str], Subject] = {}
+    for grade_num, code, name, stream, is_comp, desc in SUBJECTS_DATA:
+        grade = grade_by_num[grade_num]
+        res = await session.execute(
+            select(Subject).where(Subject.grade_id == grade.id, Subject.code == code)
+        )
+        subject = res.scalar_one_or_none()
+        if subject is None:
+            subject = Subject(
+                grade_id=grade.id,
+                code=code,
+                name=name,
+                stream=stream,
+                is_compulsory=is_comp,
+                description=desc,
+            )
+            session.add(subject)
+            await session.flush()
+            created["subjects"] += 1
+        subject_by_key[(grade_num, code)] = subject
+
+    # Pass 1: create chapters, topics, and learning objectives; collect slug -> topic ID map.
+    topic_by_slug: dict[str, Topic] = {}
+    prereq_links: list[tuple[Topic, list[str]]] = []
+
+    for grade_num, subj_code, ch_num, ch_title, ch_desc, topics in CHAPTERS_DATA:
+        subject = subject_by_key[(grade_num, subj_code)]
+        res = await session.execute(
+            select(Chapter).where(
+                Chapter.subject_id == subject.id, Chapter.chapter_number == ch_num
+            )
+        )
+        chapter = res.scalar_one_or_none()
+        if chapter is None:
+            chapter = Chapter(
+                subject_id=subject.id,
+                chapter_number=ch_num,
+                title=ch_title,
+                description=ch_desc,
+            )
+            session.add(chapter)
+            await session.flush()
+            created["chapters"] += 1
+
+        for order_idx, (slug, title, desc, prereq_slugs, objectives) in enumerate(topics, start=1):
+            t_res = await session.execute(
+                select(Topic).where(Topic.chapter_id == chapter.id, Topic.slug == slug)
+            )
+            topic = t_res.scalar_one_or_none()
+            if topic is None:
+                topic = Topic(
+                    chapter_id=chapter.id,
+                    slug=slug,
+                    title=title,
+                    description=desc,
+                    display_order=order_idx,
+                    prerequisite_topic_ids=[],
+                )
+                session.add(topic)
+                await session.flush()
+                created["topics"] += 1
+            topic_by_slug[slug] = topic
+            prereq_links.append((topic, prereq_slugs))
+
+            for obj_code, obj_stmt, bloom in objectives:
+                o_res = await session.execute(
+                    select(LearningObjective).where(
+                        LearningObjective.topic_id == topic.id,
+                        LearningObjective.code == obj_code,
+                    )
+                )
+                if o_res.scalar_one_or_none() is None:
+                    session.add(
+                        LearningObjective(
+                            topic_id=topic.id,
+                            code=obj_code,
+                            statement=obj_stmt,
+                            bloom_level=bloom,
+                        )
+                    )
+                    created["objectives"] += 1
+
+    # Pass 2: resolve prerequisite topic slugs into UUID strings.
+    for topic, prereq_slugs in prereq_links:
+        resolved = [str(topic_by_slug[s].id) for s in prereq_slugs if s in topic_by_slug]
+        if topic.prerequisite_topic_ids != resolved:
+            topic.prerequisite_topic_ids = resolved
+
+    await session.commit()
+    return created
+
+
+async def main() -> None:
+    settings = get_settings()
+    init_db(settings)
+    try:
+        session_factory = get_session_factory()
+        async with session_factory() as session:
+            counts = await seed_curriculum(session)
+        print("Database seed complete:", counts)
+    finally:
+        await dispose_db()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

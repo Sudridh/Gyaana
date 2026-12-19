@@ -1,0 +1,216 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --color-primary: 55 48 163;
+  --color-on-primary: 255 255 255;
+  --color-primary-container: 226 223 255;
+  --color-on-primary-container: 15 0 105;
+  --color-primary-subtle: 242 239 255;
+
+  --color-secondary: 79 70 229;
+  --color-on-secondary: 255 255 255;
+  --color-secondary-container: 226 223 255;
+  --color-on-secondary-container: 29 0 165;
+
+  --color-accent: 13 148 136;
+  --color-on-accent: 0 32 29;
+  --color-accent-container: 179 255 243;
+  --color-on-accent-container: 0 55 50;
+  --color-accent-subtle: 242 255 252;
+
+  --color-background: 248 250 252;
+  --color-on-background: 23 32 51;
+  --color-surface: 255 255 255;
+  --color-on-surface: 23 32 51;
+  --color-surface-container-low: 248 250 252;
+  --color-surface-container: 241 245 249;
+  --color-surface-container-high: 226 232 240;
+  --color-on-surface-variant: 100 116 139;
+  --color-outline: 148 163 184;
+  --color-outline-variant: 226 232 240;
+
+  --color-success: 22 163 74;
+  --color-on-success: 0 33 9;
+  --color-success-container: 197 255 200;
+  --color-on-success-container: 0 83 32;
+
+  --color-warning: 217 119 6;
+  --color-on-warning: 47 21 0;
+  --color-warning-container: 255 237 227;
+  --color-on-warning-container: 110 57 0;
+
+  --color-error: 220 38 38;
+  --color-on-error: 255 255 255;
+  --color-error-container: 255 237 234;
+  --color-on-error-container: 147 0 11;
+
+  --font-active: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --shadow-subtle: 0 1px 3px rgba(23, 32, 51, 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-primary: 129 140 248;
+  --color-on-primary: 15 23 42;
+  --color-primary-container: 49 46 129;
+  --color-on-primary-container: 224 231 255;
+  --color-primary-subtle: 30 32 68;
+
+  --color-secondary: 165 180 252;
+  --color-on-secondary: 15 23 42;
+  --color-secondary-container: 55 48 163;
+  --color-on-secondary-container: 224 231 255;
+
+  --color-accent: 45 212 191;
+  --color-on-accent: 4 47 46;
+  --color-accent-container: 17 94 89;
+  --color-on-accent-container: 204 251 241;
+  --color-accent-subtle: 15 44 48;
+
+  --color-background: 11 17 32;
+  --color-on-background: 241 245 249;
+  --color-surface: 19 28 49;
+  --color-on-surface: 241 245 249;
+  --color-surface-container-low: 15 23 42;
+  --color-surface-container: 30 41 59;
+  --color-surface-container-high: 51 65 85;
+  --color-on-surface-variant: 148 163 184;
+  --color-outline: 100 116 139;
+  --color-outline-variant: 39 52 73;
+
+  --color-success: 74 222 128;
+  --color-on-success: 5 46 22;
+  --color-success-container: 20 83 45;
+  --color-on-success-container: 187 247 208;
+
+  --color-warning: 251 191 36;
+  --color-on-warning: 69 26 3;
+  --color-warning-container: 120 53 15;
+  --color-on-warning-container: 254 243 199;
+
+  --color-error: 248 113 113;
+  --color-on-error: 69 10 10;
+  --color-error-container: 127 29 29;
+  --color-on-error-container: 254 226 226;
+
+  --shadow-subtle: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Font size scales (rem-based, smoothly scales entire interface) */
+html.text-scale-sm {
+  font-size: 14px;
+}
+html.text-scale-md {
+  font-size: 16px;
+}
+html.text-scale-lg {
+  font-size: 17.5px;
+}
+html.text-scale-xl {
+  font-size: 19px;
+}
+
+/* Font style presets */
+html.font-style-sans {
+  --font-active: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+html.font-style-serif {
+  --font-active: "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+}
+html.font-style-mono {
+  --font-active: "Spline Sans Mono", "Noto Sans Devanagari", ui-monospace, monospace;
+}
+html.font-style-accessible {
+  --font-active: "Atkinson Hyperlegible", "Noto Sans Devanagari", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  word-spacing: 0.07em;
+}
+html.font-style-accessible body {
+  line-height: 1.65;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-active);
+    background-color: rgb(var(--color-background));
+    color: rgb(var(--color-on-background));
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .font-devanagari {
+    font-family: "Noto Sans Devanagari", "Inter", sans-serif;
+  }
+
+  /* Ensure form inputs stay readable in dark mode with @tailwindcss/forms */
+  .dark select option {
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-on-surface));
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--color-outline) / 0.5) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--color-outline) / 0.5);
+    border-radius: 9999px;
+  }
+}
+
+/* KaTeX math layout & dark-mode legibility */
+.katex {
+  font-size: 1.05em;
+  color: inherit;
+}
+
+.katex-display {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  background-color: rgb(var(--color-surface-container-low));
+  border: 1px solid rgb(var(--color-outline-variant));
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.katex-display > .katex {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+  body,
+  html {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .rounded-md,
+  .rounded-lg {
+    break-inside: avoid;
+  }
+}

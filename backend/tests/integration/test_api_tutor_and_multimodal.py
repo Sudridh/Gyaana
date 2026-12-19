@@ -1,0 +1,108 @@
+"""Integration tests for tutoring chat, conversation memory, and multimodal image solving."""
+
+import io
+
+import httpx
+from PIL import Image, ImageDraw
+from tests.conftest import register_and_create_student
+
+
+def _make_readable_image() -> bytes:
+    img = Image.new("RGB", (320, 140), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((10, 10, 310, 130), outline=(0, 0, 0), width=4)
+    draw.text((25, 55), "F = ma, m = 5kg, F = 20N", fill=(0, 0, 0))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _make_blank_image() -> bytes:
+    img = Image.new("RGB", (200, 200), (255, 255, 255))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+async def test_tutor_chat_learn_and_solve_with_memory(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    headers, _ = await register_and_create_student(client, curriculum_refs)
+    phy_id = str(curriculum_refs["physics"].id)
+    topic_id = str(curriculum_refs["topics"]["newtons-laws"].id)
+
+    learn_resp = await client.post(
+        "/api/v1/tutor/chat",
+        headers=headers,
+        json={
+            "message": "Explain Newton's second law of motion and F = ma",
+            "mode": "learn",
+            "language": "en",
+            "subject_id": phy_id,
+            "topic_id": topic_id,
+        },
+    )
+    assert learn_resp.status_code == 200, learn_resp.text
+    learn_data = learn_resp.json()
+    assert learn_data["provider_mode"] == "mock"
+    assert learn_data["curriculum_grounded"] is True
+    assert len(learn_data["sources"]) >= 1
+    assert learn_data["guiding_question"] is not None
+
+    conv_id = learn_data["conversation_id"]
+    solve_resp = await client.post(
+        "/api/v1/tutor/chat",
+        headers=headers,
+        json={
+            "message": "Now solve it completely using Newton's second law",
+            "mode": "solve",
+            "language": "en",
+            "conversation_id": conv_id,
+            "use_history": False,
+        },
+    )
+    assert solve_resp.status_code == 200
+    assert "Final Answer" in solve_resp.json()["answer"]
+
+    detail = await client.get(f"/api/v1/tutor/conversations/{conv_id}", headers=headers)
+    assert detail.status_code == 200
+    assert len(detail.json()["messages"]) == 4
+
+
+async def test_multimodal_image_readable_and_unreadable(
+    client: httpx.AsyncClient, curriculum_refs: dict
+) -> None:
+    headers, _ = await register_and_create_student(client, curriculum_refs)
+    phy_id = str(curriculum_refs["physics"].id)
+
+    readable = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("question.png", _make_readable_image(), "image/png")},
+        data={"mode": "solve", "language": "en", "subject_id": phy_id},
+    )
+    assert readable.status_code == 200, readable.text
+    data = readable.json()
+    assert data["image_readable"] is True
+    assert data["extracted_question"] is not None
+    assert data["conversation_id"] is not None
+
+    blank = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("blank.png", _make_blank_image(), "image/png")},
+        data={"mode": "learn", "language": "en", "subject_id": phy_id},
+    )
+    assert blank.status_code == 200, blank.text
+    blank_data = blank.json()
+    assert blank_data["image_readable"] is False
+    assert blank_data["clarity_issue"] is not None
+    assert blank_data["extracted_question"] is None
+
+    # Unsupported file type returns 400
+    bad = await client.post(
+        "/api/v1/tutor/image",
+        headers=headers,
+        files={"image": ("notes.txt", b"not an image", "text/plain")},
+    )
+    assert bad.status_code == 400
